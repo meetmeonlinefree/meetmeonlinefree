@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>English Lesson 10 — «I need» Quiz & Trainer</title>
+  <style>
+    :root {
+      --bg: #ececf4;
+      --surface: #ffffff;
+      --surface-alt: #f5f5fb;
+      --dark: #1d2733;
+      --ink: #141824;
+      --muted: #5b6278;
+      --accent: #861be3;
+      --accent-hover: #6e12be;
+      --accent-soft: rgba(134, 27, 227, 0.1);
+      --ok: #12945b;
+      --ok-soft: rgba(18, 148, 91, 0.12);
+      --bad: #d92d4b;
+      --bad-soft: rgba(217, 45, 75, 0.12);
+      --border: rgba(20, 24, 36, 0.1);
+      --shadow: 0 14px 36px rgba(29, 39, 51, 0.08);
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 90% 10%, rgba(134, 27, 227, 0.12), transparent 36%),
+        radial-gradient(circle at 10% 90%, rgba(29, 39, 51, 0.08), transparent 40%),
+        var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      padding: 24px 16px 56px;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+
+    header {
+      background: var(--dark);
+      color: #fff;
+      border-radius: var(--radius);
+      padding: 26px 28px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: clamp(24px, 3.6vw, 34px);
+      line-height: 1.15;
+    }
+
+    .subtitle {
+      margin: 0;
+      color: #c7cee0;
+      font-size: 15px;
+    }
+
+    .stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-box {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 10px 16px;
+      min-width: 96px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 20px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: #b7c0d6;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .modes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: var(--surface);
+      padding: 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      box-shadow: 0 6px 20px rgba(29, 39, 51, 0.05);
+    }
+
+    .mode-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 14px;
+      padding: 9px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .mode-btn:hover:not(.active) {
+      color: var(--ink);
+      background: var(--surface-alt);
+    }
+
+    .filter-select {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow);
+      animation: rise 0.3s ease both;
+    }
+
+    .progress-track {
+      height: 8px;
+      background: #e1e1ee;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 22px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), #b24cff);
+      transition: width 0.35s ease;
+    }
+
+    .q-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .q-prompt {
+      font-size: clamp(20px, 3vw, 28px);
+      font-weight: 800;
+      margin: 0 0 8px;
+      color: var(--ink);
+    }
+
+    .q-hint {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 22px;
+    }
+
+    .options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .opt-btn {
+      text-align: left;
+      background: var(--surface-alt);
+      border: 2px solid transparent;
+      border-radius: 16px;
+      padding: 15px 18px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .opt-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      transform: translateY(-1px);
+    }
+
+    .opt-btn:disabled {
+      cursor: default;
+    }
+
+    .opt-btn.correct {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .opt-btn.wrong {
+      background: var(--bad-soft);
+      border-color: var(--bad);
+      color: var(--bad);
+    }
+
+    /* Word builder */
+    .built-area {
+      min-height: 64px;
+      background: var(--surface-alt);
+      border: 2px dashed rgba(134, 27, 227, 0.28);
+      border-radius: 16px;
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .bank-area {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .token {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .token:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .token:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .feedback {
+      margin-top: 20px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      display: none;
+      font-size: 14px;
+    }
+
+    .feedback.show {
+      display: block;
+      animation: rise 0.25s ease both;
+    }
+
+    .feedback.ok {
+      background: var(--ok-soft);
+      border: 1px solid rgba(18, 148, 91, 0.3);
+      color: #0d5c38;
+    }
+
+    .feedback.bad {
+      background: var(--bad-soft);
+      border: 1px solid rgba(217, 45, 75, 0.3);
+      color: #8f162c;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      background: #e3e3f0;
+    }
+
+    .btn-speak {
+      background: var(--dark);
+      color: #fff;
+    }
+
+    .btn-speak:hover {
+      background: #2c3a4c;
+    }
+
+    /* Study table */
+    .study-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .study-item {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: grid;
+      grid-template-columns: 44px 1fr auto;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .num-pill {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+
+    .en-line {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ru-line {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .note-line {
+      font-size: 12px;
+      color: var(--accent);
+      margin-top: 4px;
+      font-weight: 600;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .summary-box {
+      text-align: center;
+      padding: 12px 0;
+    }
+
+    .summary-score {
+      font-size: 44px;
+      font-weight: 900;
+      color: var(--accent);
+      margin: 6px 0;
+    }
+
+    @media (max-width: 640px) {
+      .study-item {
+        grid-template-columns: 38px 1fr;
+      }
+      .icon-btn {
+        grid-column: 2;
+        justify-self: start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <div class="badge">English Lesson 10 • Construction «I need»</div>
+        <h1>Тренажёр и квиз: «I need / needs»</h1>
+        <p class="subtitle">Закрепляем 34 фразы урока с переводом на русский, озвучкой и грамматическими подсказками.</p>
+      </div>
+      <div class="stats">
+        <div class="stat-box">
+          <div class="stat-val" id="scoreVal">0</div>
+          <div class="stat-lbl">Очки</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="streakVal">0</div>
+          <div class="stat-lbl">Серия</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-val" id="qCounter">1/34</div>
+          <div class="stat-lbl">Вопрос</div>
+        </div>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="modes" role="tablist">
+        <button class="mode-btn active" data-mode="mcq">Выбор ответа</button>
+        <button class="mode-btn" data-mode="builder">Собери фразу</button>
+        <button class="mode-btn" data-mode="study">Список (34 фразы)</button>
+      </div>
+
+      <select class="filter-select" id="groupFilter" aria-label="Фильтр тем">
+        <option value="all">Все фразы (1–34)</option>
+        <option value="need_to">Конструкция «need to + глагол»</option>
+        <option value="pronouns_needs">Лица и «needs» (he / she / friend / mother)</option>
+        <option value="really">Усиление «really need»</option>
+      </select>
+    </div>
+
+    <div class="card" id="stageCard"></div>
+  </div>
+
+  <script>
+    const ITEMS = [
+      { id: 1, en: "I need this information", ru: "Мне нужна эта информация", gt: "Мне нужна эта информация.", group: "all", note: "this + неисчисляемое существительное information (в английском во множественном числе не употребляется)." },
+      { id: 2, en: "I need this thing", ru: "Мне нужна эта вещь", gt: "Мне это нужно", group: "all", note: "this thing = эта вещь (в Google Translate обобщено как «мне это нужно»)." },
+      { id: 3, en: "I need to do it", ru: "Мне нужно сделать это", gt: "Мне нужно это сделать.", group: "need_to", note: "После need перед действием ставим частицу to: need to do." },
+      { id: 4, en: "I need to check it", ru: "Мне нужно проверить это", gt: "Мне нужно это проверить.", group: "need_to", note: "check it = проверить это." },
+      { id: 5, en: "I need to study harder", ru: "Мне нужно учиться усерднее", gt: "Мне нужно учиться усерднее.", group: "need_to", note: "harder — сравнительная степень наречия hard (усерднее / больше)." },
+      { id: 6, en: "I need to learn English", ru: "Мне нужно изучить английский", gt: "Мне нужно выучить английский.", group: "need_to", note: "learn English — изучать / выучить английский язык." },
+      { id: 7, en: "I need to correct this mistake", ru: "Мне нужно исправить эту ошибку", gt: "Мне нужно исправить эту ошибку.", group: "need_to", note: "correct this mistake = исправить эту ошибку." },
+      { id: 8, en: "I need to see her", ru: "Мне нужно увидеть её", gt: "Мне нужно её увидеть.", group: "need_to", note: "После глагола see используем объектную форму местоимения: her (её)." },
+      { id: 9, en: "I need to call him", ru: "Мне нужно позвонить ему", gt: "Мне нужно ему позвонить", group: "need_to", note: "call him = позвонить ему (без предлога to перед человеком)." },
+      { id: 10, en: "I need to call them", ru: "Мне нужно позвонить им", gt: "Мне нужно им позвонить", group: "need_to", note: "them — объектная форма местоимения they (им)." },
+      { id: 11, en: "I need it", ru: "Мне нужно это", gt: "мне это нужно", group: "all", note: "Прямое дополнение it без частицы to, так как дальше нет глагола-действия." },
+      { id: 12, en: "We need it", ru: "Нам нужно это", gt: "Нам это нужно", group: "pronouns_needs", note: "С местоимением we остаётся базовая форма need." },
+      { id: 13, en: "You need it", ru: "Тебе нужно это", gt: "Вам это нужно", group: "pronouns_needs", note: "You в английском переводится и как «тебе», и как «вам»." },
+      { id: 14, en: "They need it", ru: "Им нужно это", gt: "Им это нужно", group: "pronouns_needs", note: "С they форма глагола — need." },
+      { id: 15, en: "He needs it", ru: "Ему это нужно", gt: "Ему это нужно", group: "pronouns_needs", note: "Для 3-го лица единственного числа (he) добавляем окончание -s: needs." },
+      { id: 16, en: "She needs it", ru: "Её это нужно", gt: "Ей это нужно", group: "pronouns_needs", note: "Для she тоже используем needs; по-русски естественнее сказать «Ей это нужно»." },
+      { id: 17, en: "I really need English", ru: "Мне реально нужно английский", gt: "Мне очень нужен английский.", group: "really", note: "really усиливает глагол; в естественном русском чаще говорят «мне очень нужен английский»." },
+      { id: 18, en: "I really need it", ru: "Мне действительно это нужно", gt: "Мне это действительно нужно", group: "really", note: "really need it = мне это действительно / очень нужно." },
+      { id: 19, en: "I really need to know English", ru: "Мне реально нужно знать английский", gt: "Мне очень нужно знать английский.", group: "really", note: "really + need to know = очень нужно знать." },
+      { id: 20, en: "I really need your lessons", ru: "Мне реально нужны твои уроки", gt: "Мне очень нужны ваши уроки.", group: "really", note: "your = твои / ваши; в русском часто звучит мягче как «очень нужны»." },
+      { id: 21, en: "I need to solve this problem", ru: "Мне нужно решить эту проблему", gt: "Мне нужно решить эту проблему.", group: "need_to", note: "solve this problem = решить эту проблему." },
+      { id: 22, en: "I really need you", ru: "Мне реально нужно это", gt: "Ты мне очень нужна", group: "really", note: "Внимание: I really need you означает «Ты мне очень нужен / нужна» (а не «нужно это»)." },
+      { id: 23, en: "She needs to correct these mistakes", ru: "Ей нужно исправлять эту ошибку", gt: "Ей нужно исправить эти ошибки.", group: "pronouns_needs", note: "Уточнение грамматики: множественное число — these mistakes (а не this mistakes) и needs для she." },
+      { id: 24, en: "He needs to find a good job", ru: "Ему нужно найти хорошую работу", gt: "Ему нужно найти хорошую работу.", group: "pronouns_needs", note: "He + needs + to find + a good job." },
+      { id: 25, en: "You need to remember this rule", ru: "Тебе нужно запомнить это правило", gt: "Вам нужно запомнить это правило.", group: "need_to", note: "remember this rule = запомнить это правило." },
+      { id: 26, en: "You need to remember it", ru: "Тебе нужно запомнить это", gt: "Вам нужно это запомнить.", group: "need_to", note: "remember it = запомнить это." },
+      { id: 27, en: "I need to improve my English", ru: "Мне нужно улучшить мой английский", gt: "Мне нужно улучшить свой английский.", group: "need_to", note: "improve my English = улучшить мой / свой английский." },
+      { id: 28, en: "I need to speak English without mistakes", ru: "Мне нужно говорить на английском без ошибок", gt: "Мне нужно говорить по-английски без ошибок.", group: "need_to", note: "without mistakes = без ошибок." },
+      { id: 29, en: "I need to speak English without any mistakes at all", ru: "Мне нужно вовсе без каких либо ошибок говорить на английском", gt: "Мне нужно говорить по-английски без единой ошибки.", group: "need_to", note: "without any mistakes at all = совсем / вовсе без каких-либо ошибок (без единой ошибки)." },
+      { id: 30, en: "My friend needs your help", ru: "Моему другу нужна помощь", gt: "Моему другу нужна твоя помощь.", group: "pronouns_needs", note: "My friend (= he/she) → needs your help." },
+      { id: 31, en: "My friend needs your advice", ru: "Моему другу нужен твой совет", gt: "Моему другу нужен твой совет.", group: "pronouns_needs", note: "Уточнение грамматики: My friend needs... (с окончанием -s), advice пишется через c (не существительное advise)." },
+      { id: 32, en: "I need your advice", ru: "Мне нужен твой совет", gt: "Мне нужен ваш совет.", group: "all", note: "advice = совет (неисчисляемое в английском, артикль a/an не ставится)." },
+      { id: 33, en: "His father needs money", ru: "Его отцу нужны деньги", gt: "Его отцу нужны деньги.", group: "pronouns_needs", note: "His father (= he) → needs money." },
+      { id: 34, en: "Your mother needs to work less", ru: "Твоей маме нужно работать меньше", gt: "Вашей матери нужно меньше работать.", group: "pronouns_needs", note: "Your mother (= she) → needs to work less (less — меньше)." }
+    ];
+
+    let state = {
+      mode: "mcq",
+      filter: "all",
+      index: 0,
+      score: 0,
+      streak: 0,
+      answered: false,
+      builtTokens: [],
+      usedTokenIndices: []
+    };
+
+    function getPool() {
+      if (state.filter === "all") return ITEMS;
+      return ITEMS.filter(x => x.group === state.filter);
+    }
+
+    function speak(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    }
+
+    function updateStats() {
+      const pool = getPool();
+      document.getElementById("scoreVal").textContent = state.score;
+      document.getElementById("streakVal").textContent = state.streak;
+      const shownIdx = Math.min(state.index + 1, pool.length);
+      document.getElementById("qCounter").textContent = `${shownIdx}/${pool.length}`;
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function renderMCQ() {
+      const pool = getPool();
+      const card = document.getElementById("stageCard");
+      if (state.index >= pool.length) {
+        renderSummary(card, pool.length);
+        return;
+      }
+
+      const item = pool[state.index];
+      const pct = ((state.index) / pool.length) * 100;
+      const distractors = shuffle(ITEMS.filter(x => x.id !== item.id)).slice(0, 3);
+      const choices = shuffle([item, ...distractors]);
+
+      card.innerHTML = `
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="q-meta">
+          <span>Фраза #${item.id} из урока 10</span>
+          <span>Переведите на английский</span>
+        </div>
+        <div class="q-prompt">«${item.ru}»</div>
+        <div class="q-hint">Вариант Google Translate: <em>${item.gt}</em></div>
+        <div class="options" id="mcqOptions">
+          ${choices.map(c => `<button class="opt-btn" data-en="${c.en.replace(/"/g, "&quot;")}">${c.en}</button>`).join("")}
+        </div>
+        <div class="feedback" id="feedbackBox"></div>
+        <div class="actions-row">
+          <button class="btn btn-speak" id="speakBtn" type="button">🔊 Озвучить ответ</button>
+          <button class="btn btn-primary" id="nextBtn" type="button" style="display:none;">Следующий вопрос →</button>
+        </div>
+      `;
+
+      const fb = document.getElementById("feedbackBox");
+      const nextBtn = document.getElementById("nextBtn");
+
+      document.getElementById("speakBtn").addEventListener("click", () => speak(item.en));
+
+      card.querySelectorAll(".opt-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (state.answered) return;
+          state.answered = true;
+          const picked = btn.dataset.en;
+          const isRight = picked === item.en;
+
+          card.querySelectorAll(".opt-btn").forEach(b => {
+            b.disabled = true;
+            if (b.dataset.en === item.en) b.classList.add("correct");
+          });
+
+          if (isRight) {
+            btn.classList.add("correct");
+            state.score += 10;
+            state.streak += 1;
+            fb.className = "feedback show ok";
+            fb.innerHTML = `<strong>Верно!</strong> ${item.en}<br><span style="opacity:.9">${item.note}</span>`;
+            speak(item.en);
+          } else {
+            btn.classList.add("wrong");
+            state.streak = 0;
+            fb.className = "feedback show bad";
+            fb.innerHTML = `<strong>Не совсем.</strong> Правильный вариант: <strong>${item.en}</strong><br><span style="opacity:.9">${item.note}</span>`;
+          }
+
+          nextBtn.style.display = "inline-block";
+          updateStats();
+        });
+      });
+
+      nextBtn.addEventListener("click", () => {
+        state.index += 1;
+        state.answered = false;
+        render();
+      });
+    }
+
+    function renderBuilder() {
+      const pool = getPool();
+      const card = document.getElementById("stageCard");
+      if (state.index >= pool.length) {
+        renderSummary(card, pool.length);
+        return;
+      }
+
+      const item = pool[state.index];
+      const pct = ((state.index) / pool.length) * 100;
+
+      if (!card.dataset.builtFor || Number(card.dataset.builtFor) !== item.id) {
+        card.dataset.builtFor = String(item.id);
+        card.dataset.bank = JSON.stringify(shuffle(item.en.split(" ")));
+        state.builtTokens = [];
+        state.usedTokenIndices = [];
+        state.answered = false;
+      }
+
+      const bankWords = JSON.parse(card.dataset.bank);
+
+      card.innerHTML = `
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+        <div class="q-meta">
+          <span>Конструктор фразы • #${item.id}</span>
+          <span>Соберите предложение по словам</span>
+        </div>
+        <div class="q-prompt">«${item.ru}»</div>
+        <div class="q-hint">Нажимайте на слова внизу, чтобы собрать английскую фразу.</div>
+
+        <div class="built-area" id="builtArea">
+          ${state.builtTokens.length
+            ? state.builtTokens.map((w, idx) => `<button class="token" data-remove="${idx}" type="button">${w} ✕</button>`).join("")
+            : `<span style="color:var(--muted);font-size:14px;">Здесь появится ваша фраза...</span>`
+          }
+        </div>
+
+        <div class="bank-area" id="bankArea">
+          ${bankWords.map((w, idx) => `<button class="token" data-add="${idx}" ${state.usedTokenIndices.includes(idx) ? "disabled" : ""} type="button">${w}</button>`).join("")}
+        </div>
+
+        <div class="feedback" id="feedbackBox"></div>
+
+        <div class="actions-row">
+          <button class="btn btn-primary" id="checkBtn" type="button">Проверить</button>
+          <button class="btn btn-secondary" id="clearBtn" type="button">Очистить</button>
+          <button class="btn btn-speak" id="speakBtn" type="button">🔊 Произнести</button>
+          <button class="btn btn-primary" id="nextBtn" type="button" style="display:none;">Далее →</button>
+        </div>
+      `;
+
+      document.getElementById("speakBtn").addEventListener("click", () => speak(item.en));
+
+      card.querySelectorAll("[data-add]").forEach(el => {
+        el.addEventListener("click", () => {
+          if (state.answered) return;
+          const idx = Number(el.dataset.add);
+          if (state.usedTokenIndices.includes(idx)) return;
+          state.usedTokenIndices.push(idx);
+          state.builtTokens.push(bankWords[idx]);
+          renderBuilder();
+        });
+      });
+
+      card.querySelectorAll("[data-remove]").forEach(el => {
+        el.addEventListener("click", () => {
+          if (state.answered) return;
+          const pos = Number(el.dataset.remove);
+          state.builtTokens.splice(pos, 1);
+          state.usedTokenIndices.splice(pos, 1);
+          renderBuilder();
+        });
+      });
+
+      document.getElementById("clearBtn").addEventListener("click", () => {
+        if (state.answered) return;
+        state.builtTokens = [];
+        state.usedTokenIndices = [];
+        renderBuilder();
+      });
+
+      document.getElementById("checkBtn").addEventListener("click", () => {
+        if (state.answered) return;
+        state.answered = true;
+        const attempt = state.builtTokens.join(" ").trim();
+        const fb = document.getElementById("feedbackBox");
+        const nextBtn = document.getElementById("nextBtn");
+
+        if (attempt === item.en) {
+          state.score += 15;
+          state.streak += 1;
+          fb.className = "feedback show ok";
+          fb.innerHTML = `<strong>Отлично!</strong> ${item.en}<br><span style="opacity:.9">${item.note}</span>`;
+          speak(item.en);
+        } else {
+          state.streak = 0;
+          fb.className = "feedback show bad";
+          fb.innerHTML = `<strong>Проверьте порядок слов:</strong> <strong>${item.en}</strong><br><span style="opacity:.9">${item.note}</span>`;
+        }
+        nextBtn.style.display = "inline-block";
+        updateStats();
+      });
+
+      document.getElementById("nextBtn").addEventListener("click", () => {
+        state.index += 1;
+        delete card.dataset.builtFor;
+        render();
+      });
+    }
+
+    function renderStudy() {
+      const pool = getPool();
+      const card = document.getElementById("stageCard");
+      card.innerHTML = `
+        <div class="q-meta" style="margin-bottom:16px;">
+          <span>Конспект урока 10 (${pool.length} фраз)</span>
+          <span>Нажмите «Слушать» для произношения</span>
+        </div>
+        <div class="study-list">
+          ${pool.map(x => `
+            <div class="study-item">
+              <div class="num-pill">${x.id}</div>
+              <div>
+                <div class="en-line">${x.en}</div>
+                <div class="ru-line">${x.ru} <span style="opacity:.7">• GT: ${x.gt}</span></div>
+                <div class="note-line">${x.note}</div>
+              </div>
+              <button class="icon-btn" type="button" onclick="speak(${JSON.stringify(x.en)})">🔊 Слушать</button>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderSummary(card, total) {
+      card.innerHTML = `
+        <div class="summary-box">
+          <div class="badge">Раунд завершён</div>
+          <h2>Отличная работа над Lesson 10!</h2>
+          <div class="summary-score">${state.score} очков</div>
+          <p class="q-hint">Вы прошли все ${total} фраз выбранного набора. Хотите повторить ещё раз?</p>
+          <div class="actions-row" style="justify-content:center;">
+            <button class="btn btn-primary" id="restartBtn" type="button">Начать заново</button>
+          </div>
+        </div>
+      `;
+      document.getElementById("restartBtn").addEventListener("click", () => {
+        state.index = 0;
+        state.streak = 0;
+        state.answered = false;
+        delete card.dataset.builtFor;
+        render();
+      });
+    }
+
+    function render() {
+      updateStats();
+      if (state.mode === "mcq") renderMCQ();
+      else if (state.mode === "builder") renderBuilder();
+      else renderStudy();
+    }
+
+    document.querySelectorAll(".mode-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".mode-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.mode = btn.dataset.mode;
+        state.index = 0;
+        state.answered = false;
+        delete document.getElementById("stageCard").dataset.builtFor;
+        render();
+      });
+    });
+
+    document.getElementById("groupFilter").addEventListener("change", e => {
+      state.filter = e.target.value;
+      state.index = 0;
+      state.answered = false;
+      delete document.getElementById("stageCard").dataset.builtFor;
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
