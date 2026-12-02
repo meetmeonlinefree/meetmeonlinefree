@@ -1,0 +1,1857 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DINO ENGLISH — Урок: Need / Needs (46 фраз)</title>
+  <style>
+    :root {
+      --bg-color: #f7f7f7;
+      --surface-color: #ffffff;
+      --text-primary: #202124;
+      --text-secondary: #5f6368;
+      --border-color: #dadce0;
+      --accent-color: #202124;
+      --accent-hover: #3c4043;
+      --success-bg: #e6f4ea;
+      --success-border: #1e8e3e;
+      --success-text: #137333;
+      --error-bg: #fce8e6;
+      --error-border: #d93025;
+      --error-text: #c5221f;
+      --chip-bg: #f1f3f4;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+    }
+
+    body.night-mode {
+      --bg-color: #17171a;
+      --surface-color: #242529;
+      --text-primary: #e8eaed;
+      --text-secondary: #9aa0a6;
+      --border-color: #3c4043;
+      --accent-color: #8ab4f8;
+      --accent-hover: #aecbfa;
+      --success-bg: #173321;
+      --success-border: #34a853;
+      --success-text: #81c995;
+      --error-bg: #3b1918;
+      --error-border: #ea4335;
+      --error-text: #f28b82;
+      --chip-bg: #303134;
+      --shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--bg-color);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      transition: background-color 0.45s ease, color 0.45s ease;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 20px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    /* Top HUD */
+    .hud-bar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface-color);
+      border: 2px solid var(--border-color);
+      border-radius: 14px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      z-index: 10;
+    }
+
+    .hud-left, .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hearts-box {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--chip-bg);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 20px;
+      line-height: 1;
+      user-select: none;
+    }
+
+    .heart-item {
+      display: inline-block;
+      transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.3s ease;
+    }
+
+    .heart-item.lost {
+      filter: grayscale(1) opacity(0.38);
+      transform: scale(0.85);
+    }
+
+    .heart-item.burn {
+      animation: heartBurn 0.55s ease forwards;
+    }
+
+    @keyframes heartBurn {
+      0% { transform: scale(1); filter: brightness(1); }
+      35% { transform: scale(1.45) rotate(-12deg); filter: hue-rotate(-30deg) brightness(1.5); }
+      70% { transform: scale(0.65) rotate(12deg); opacity: 0.4; }
+      100% { transform: scale(0.85); filter: grayscale(1) opacity(0.38); }
+    }
+
+    .stat-badge {
+      font-family: "Courier New", Courier, monospace;
+      font-weight: 800;
+      font-size: 14px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: var(--chip-bg);
+      color: var(--text-primary);
+      letter-spacing: 0.5px;
+      white-space: nowrap;
+    }
+
+    .stat-badge span.label {
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 2px solid var(--border-color);
+      background: var(--surface-color);
+      color: var(--text-primary);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease;
+      user-select: none;
+    }
+
+    .icon-btn:hover {
+      background: var(--chip-bg);
+      border-color: var(--text-secondary);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Main Arena */
+    .game-wrapper {
+      position: relative;
+      width: 100%;
+      margin: 12px 0;
+      background: var(--surface-color);
+      border: 2px solid var(--border-color);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      min-height: 330px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    canvas#gameCanvas {
+      display: block;
+      width: 100%;
+      height: 340px;
+      touch-action: manipulation;
+    }
+
+    /* Overlays inside game-wrapper */
+    .overlay-panel {
+      position: absolute;
+      inset: 0;
+      background: rgba(247, 247, 247, 0.90);
+      backdrop-filter: blur(5px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      z-index: 20;
+      overflow-y: auto;
+      transition: opacity 0.22s ease;
+    }
+
+    body.night-mode .overlay-panel {
+      background: rgba(23, 23, 26, 0.90);
+    }
+
+    .overlay-panel.hidden {
+      display: none;
+    }
+
+    .retro-title {
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(22px, 4vw, 32px);
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      margin: 0 0 8px;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      max-width: 560px;
+      margin: 0 0 16px;
+      line-height: 1.45;
+    }
+
+    .mode-selector {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .mode-pill {
+      border: 2px solid var(--border-color);
+      background: var(--surface-color);
+      color: var(--text-primary);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-pill.active {
+      background: var(--text-primary);
+      color: var(--surface-color);
+      border-color: var(--text-primary);
+    }
+
+    .primary-btn {
+      border: none;
+      background: var(--text-primary);
+      color: var(--surface-color);
+      font-size: 16px;
+      font-weight: 800;
+      padding: 13px 28px;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .primary-btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .primary-btn:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    /* Quiz Card Modal */
+    .quiz-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 17, 21, 0.48);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 25;
+      animation: fadeIn 0.18s ease-out;
+    }
+
+    .quiz-overlay.hidden {
+      display: none;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.97); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .quiz-card {
+      width: 100%;
+      max-width: 650px;
+      background: var(--surface-color);
+      border: 2px solid var(--border-color);
+      border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-height: 94%;
+      overflow-y: auto;
+    }
+
+    .quiz-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+
+    .quiz-prompt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--chip-bg);
+      padding: 12px 14px;
+      border-radius: 12px;
+      border-left: 5px solid var(--text-primary);
+    }
+
+    .ru-sentence {
+      font-size: clamp(16px, 2.6vw, 20px);
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.3;
+      text-align: left;
+    }
+
+    .speak-btn {
+      flex-shrink: 0;
+      border: 2px solid var(--border-color);
+      background: var(--surface-color);
+      color: var(--text-primary);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .speak-btn:hover {
+      background: var(--chip-bg);
+    }
+
+    /* Multiple Choice Options */
+    .options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+    }
+
+    @media (max-width: 600px) {
+      .options-grid {
+        grid-template-columns: 1fr;
+      }
+      canvas#gameCanvas {
+        height: 280px;
+      }
+    }
+
+    .option-btn {
+      appearance: none;
+      text-align: left;
+      border: 2px solid var(--border-color);
+      background: var(--surface-color);
+      color: var(--text-primary);
+      padding: 11px 13px;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      transition: transform 0.1s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--text-primary);
+      background: var(--chip-bg);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: scale(0.985);
+    }
+
+    .option-key {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: var(--chip-bg);
+      font-family: "Courier New", monospace;
+      font-size: 12px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    .option-btn.correct {
+      background: var(--success-bg) !important;
+      border-color: var(--success-border) !important;
+      color: var(--success-text) !important;
+    }
+
+    .option-btn.wrong {
+      background: var(--error-bg) !important;
+      border-color: var(--error-border) !important;
+      color: var(--error-text) !important;
+    }
+
+    /* Word Builder Mode */
+    .builder-area {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .answer-slots {
+      min-height: 48px;
+      padding: 8px 10px;
+      border: 2px dashed var(--border-color);
+      border-radius: 12px;
+      background: var(--chip-bg);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .answer-slots.correct {
+      border-style: solid;
+      border-color: var(--success-border);
+      background: var(--success-bg);
+    }
+
+    .answer-slots.wrong {
+      border-style: solid;
+      border-color: var(--error-border);
+      background: var(--error-bg);
+    }
+
+    .slots-placeholder {
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-style: italic;
+    }
+
+    .word-bank {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: center;
+    }
+
+    .word-tile {
+      border: 2px solid var(--border-color);
+      background: var(--surface-color);
+      color: var(--text-primary);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 0 var(--border-color);
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    .word-tile:hover:not(:disabled) {
+      background: var(--chip-bg);
+      transform: translateY(-1px);
+    }
+
+    .word-tile.used {
+      opacity: 0.28;
+      pointer-events: none;
+    }
+
+    .word-tile.selected-tile {
+      background: var(--text-primary);
+      color: var(--surface-color);
+      border-color: var(--text-primary);
+      box-shadow: none;
+    }
+
+    .builder-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    /* Feedback banner inside quiz */
+    .feedback-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 700;
+      line-height: 1.4;
+      display: none;
+    }
+
+    .feedback-box.show {
+      display: block;
+    }
+
+    .feedback-box.success {
+      background: var(--success-bg);
+      color: var(--success-text);
+      border: 1px solid var(--success-border);
+    }
+
+    .feedback-box.error {
+      background: var(--error-bg);
+      color: var(--error-text);
+      border: 1px solid var(--error-border);
+    }
+
+    /* Footer hint */
+    .footer-bar {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Dictionary / Cheat Sheet Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.hidden {
+      display: none;
+    }
+
+    .modal-window {
+      width: 100%;
+      max-width: 820px;
+      max-height: 86vh;
+      background: var(--surface-color);
+      color: var(--text-primary);
+      border: 2px solid var(--border-color);
+      border-radius: 18px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .search-box {
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border-color);
+      background: var(--chip-bg);
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 2px solid var(--border-color);
+      background: var(--surface-color);
+      color: var(--text-primary);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .dict-list {
+      overflow-y: auto;
+      padding: 10px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .dict-row {
+      display: grid;
+      grid-template-columns: 36px 1fr 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--chip-bg);
+      font-size: 13.5px;
+    }
+
+    @media (max-width: 650px) {
+      .dict-row {
+        grid-template-columns: 30px 1fr auto;
+      }
+      .dict-row .dict-ru {
+        grid-column: 2 / 4;
+        color: var(--text-secondary);
+      }
+    }
+
+    .dict-num {
+      font-family: "Courier New", monospace;
+      font-weight: 800;
+      color: var(--text-secondary);
+    }
+
+    .dict-en {
+      font-weight: 700;
+    }
+
+    .missed-list {
+      width: 100%;
+      max-width: 560px;
+      max-height: 145px;
+      overflow-y: auto;
+      margin: 10px 0 16px;
+      text-align: left;
+      background: var(--surface-color);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+
+    .missed-item {
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .missed-item:last-child {
+      border-bottom: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-bar">
+      <div class="hud-left">
+        <div class="hearts-box" id="heartsBox" title="Жизни (3 попытки)">
+          <span class="heart-item" id="heart-0">❤️</span>
+          <span class="heart-item" id="heart-1">❤️</span>
+          <span class="heart-item" id="heart-2">❤️</span>
+        </div>
+        <div class="stat-badge"><span class="label">СЧЁТ:</span> <span id="scoreVal">00000</span></div>
+        <div class="stat-badge"><span class="label">РЕКОРД:</span> <span id="hiScoreVal">00000</span></div>
+        <div class="stat-badge"><span class="label">ФРАЗЫ:</span> <span id="masteredVal">0/46</span></div>
+      </div>
+      <div class="hud-right">
+        <button class="icon-btn" id="themeToggleBtn" title="Переключить день/ночь">🌓 Тема</button>
+        <button class="icon-btn" id="muteToggleBtn" title="Включить/выключить звук">🔊 Звук</button>
+        <button class="icon-btn" id="openDictBtn">📖 Шпаргалка (46)</button>
+      </div>
+    </header>
+
+    <!-- Game Canvas & Overlays -->
+    <main class="game-wrapper">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Start Screen -->
+      <div class="overlay-panel" id="startOverlay">
+        <h1 class="retro-title">🦖 DINO ENGLISH RUNNER</h1>
+        <p class="subtitle">
+          Урок: <strong>I need / He needs</strong> (все 46 предложений).<br />
+          Беги по пустыне! Перед каждым кактусом появится фраза — ответь правильно, чтобы динозавр перепрыгнул препятствие. У тебя <strong>3 сердца</strong>.
+        </p>
+        <div class="mode-selector" id="startModeSelector">
+          <button class="mode-pill active" data-mode="choice">🎯 Выбери перевод (1–4)</button>
+          <button class="mode-pill" data-mode="builder">🧩 Собери фразу</button>
+          <button class="mode-pill" data-mode="mixed">🎲 Смешанный режим</button>
+        </div>
+        <button class="primary-btn" id="startGameBtn">▶ Начать забег (Пробел)</button>
+      </div>
+
+      <!-- Quiz Overlay (Triggers when approaching obstacle) -->
+      <div class="quiz-overlay hidden" id="quizOverlay">
+        <div class="quiz-card">
+          <div class="quiz-header">
+            <span id="quizBadge">🌵 ПРЕПЯТСТВИЕ • ФРАЗА #1</span>
+            <span id="quizModeTag">ВЫБЕРИ ПЕРЕВОД</span>
+          </div>
+
+          <div class="quiz-prompt-row">
+            <div class="ru-sentence" id="ruPromptText">Мне нужно это</div>
+            <button class="speak-btn" id="speakPromptBtn" title="Озвучить английский ответ (после ответа) или подсказку">🔊 Озвучить</button>
+          </div>
+
+          <!-- Mode A: Multiple Choice -->
+          <div class="options-grid" id="optionsGrid"></div>
+
+          <!-- Mode B: Word Builder -->
+          <div class="builder-area hidden" id="builderArea">
+            <div class="answer-slots" id="answerSlots">
+              <span class="slots-placeholder">Нажимай на слова ниже, чтобы собрать перевод...</span>
+            </div>
+            <div class="word-bank" id="wordBank"></div>
+            <div class="builder-actions">
+              <button class="icon-btn" id="clearBuilderBtn">↺ Очистить</button>
+              <button class="primary-btn" id="submitBuilderBtn" style="padding: 9px 18px; font-size: 14px;">✔ Проверить (Enter)</button>
+            </div>
+          </div>
+
+          <div class="feedback-box" id="feedbackBox"></div>
+        </div>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div class="overlay-panel hidden" id="gameOverOverlay">
+        <h2 class="retro-title">GAME OVER</h2>
+        <p class="subtitle" id="gameOverSummary" style="margin-bottom: 8px;">
+          Счёт: 0 • Точность: 0% • Освоено фраз: 0/46
+        </p>
+        <div class="missed-list hidden" id="missedListBox"></div>
+        <div class="mode-selector" id="restartModeSelector">
+          <button class="mode-pill active" data-mode="choice">🎯 Выбери перевод</button>
+          <button class="mode-pill" data-mode="builder">🧩 Собери фразу</button>
+          <button class="mode-pill" data-mode="mixed">🎲 Смешанный</button>
+        </div>
+        <button class="primary-btn" id="restartGameBtn">↻ Играть снова (Пробел / Enter)</button>
+      </div>
+    </main>
+
+    <!-- Bottom Info -->
+    <footer class="footer-bar">
+      <div>💡 Правило: <strong>I / You / We / They → need</strong> | <strong>He / She / It / Friend / Mother → needs</strong></div>
+      <div>Клавиши: <strong>1–4</strong> выбор ответа • <strong>Пробел</strong> старт/рестарт</div>
+    </footer>
+  </div>
+
+  <!-- Cheat Sheet / Dictionary Modal -->
+  <div class="modal-backdrop hidden" id="dictModal">
+    <div class="modal-window">
+      <div class="modal-header">
+        <h2>📖 Шпаргалка: все 46 предложений (Need / Needs)</h2>
+        <button class="icon-btn" id="closeDictBtn">✕ Закрыть</button>
+      </div>
+      <div class="search-box">
+        <input type="text" class="search-input" id="dictSearchInput" placeholder="Поиск по русскому или английскому тексту..." />
+      </div>
+      <div class="dict-list" id="dictList"></div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * Полный набор из 46 предложений пользователя (Урок: need / needs)
+     * С исправлением мелких опечаток в русском тексте для чистого отображения
+     * и грамматическими пояснениями для обучения при ошибках.
+     */
+    const SENTENCES = [
+      { id: 1,  en: "I need to speak English without any mistakes at all", ru: "Мне нужно говорить на английском вовсе без каких-либо ошибок", tip: "После I используется need + to + глагол (to speak)." },
+      { id: 2,  en: "I need it", ru: "Мне это нужно", tip: "I + need (без -s). После существительного/местоимения частица to не нужна." },
+      { id: 3,  en: "Your mother needs to work less", ru: "Твоей маме нужно поменьше работать", tip: "Your mother = she (3-е лицо ед.ч.) → добавляем -s: needs to work." },
+      { id: 4,  en: "I need to call them", ru: "Мне нужно позвонить им", tip: "I need + to call (глагол в инфинитиве требует to)." },
+      { id: 5,  en: "I need to correct this mistake", ru: "Мне нужно исправить эту ошибку", tip: "This mistake — единственное число (эту ошибку), I need to correct." },
+      { id: 6,  en: "She needs to correct these mistakes", ru: "Ей нужно исправить эти ошибки", tip: "She → needs! These mistakes — множественное число (эти ошибки)." },
+      { id: 7,  en: "I need this information", ru: "Мне нужна эта информация", tip: "Перед существительным (this information) частица to не ставится." },
+      { id: 8,  en: "I need to speak English correctly", ru: "Мне нужно говорить на английском правильно", tip: "I need + to speak (глагол требует to)." },
+      { id: 9,  en: "You need to remember it", ru: "Тебе нужно запомнить это", tip: "You + need (без -s) + to remember." },
+      { id: 10, en: "I need to improve my English", ru: "Мне нужно улучшить мой английский", tip: "I need + to improve (улучшить)." },
+      { id: 11, en: "I need to study harder", ru: "Мне нужно учиться усерднее", tip: "I need + to study (учиться)." },
+      { id: 12, en: "I need to call him", ru: "Мне нужно позвонить ему", tip: "Him = ему (her = ей, them = им)." },
+      { id: 13, en: "I really need English", ru: "Мне действительно нужен английский", tip: "Really ставится перед глаголом need: I really need English." },
+      { id: 14, en: "I need to speak English without mistakes", ru: "Мне нужно говорить на английском без ошибок", tip: "Без ошибок = without mistakes (артикль не нужен)." },
+      { id: 15, en: "We need to solve this problem", ru: "Нам нужно решить эту проблему", tip: "We + need (без -s) + to solve." },
+      { id: 16, en: "He needs to find a good job", ru: "Ему нужно найти хорошую работу", tip: "He → needs! Job — исчисляемое существительное: a good job." },
+      { id: 17, en: "I need to speak English fluently", ru: "Мне нужно говорить на английском свободно", tip: "Fluently = свободно (бегло)." },
+      { id: 18, en: "His father needs money", ru: "Его отцу нужны деньги", tip: "His father = he → needs! Перед money частица to не ставится." },
+      { id: 19, en: "We need more information", ru: "Нам нужно больше информации", tip: "We + need (без -s) + more information." },
+      { id: 20, en: "He needs to change his life", ru: "Ему нужно изменить свою жизнь", tip: "He → needs + to change." },
+      { id: 21, en: "I really need your lessons", ru: "Мне действительно нужны твои уроки", tip: "I really need + существительное (to не нужно)." },
+      { id: 22, en: "I really need to know it", ru: "Мне действительно нужно знать это", tip: "Перед глаголом know обязательно ставим to: to know it." },
+      { id: 23, en: "I need to solve these problems", ru: "Мне нужно решить эти проблемы", tip: "These problems — множественное число (эти проблемы)." },
+      { id: 24, en: "I need to check it", ru: "Мне нужно это проверить", tip: "I need + to check it." },
+      { id: 25, en: "I need your advice", ru: "Мне нужен твой совет", tip: "Advice — неисчисляемое существительное, артикль a не ставится." },
+      { id: 26, en: "I need to learn English", ru: "Мне нужно выучить английский", tip: "I need + to learn English." },
+      { id: 27, en: "I need this thing", ru: "Мне нужна эта вещь", tip: "This thing — существительное, поэтому to не нужно." },
+      { id: 28, en: "You need to remember this rule", ru: "Тебе нужно запомнить это правило", tip: "You + need + to remember this rule." },
+      { id: 29, en: "I need to do it", ru: "Мне нужно сделать это", tip: "I need + to do it." },
+      { id: 30, en: "They need it", ru: "Им это нужно", tip: "They + need (без -s)." },
+      { id: 31, en: "You need it", ru: "Тебе это нужно", tip: "You + need (без -s)." },
+      { id: 32, en: "He needs more money", ru: "Ему нужно больше денег", tip: "He → needs! Больше денег = more money." },
+      { id: 33, en: "My friend needs your help", ru: "Моему другу нужна твоя помощь", tip: "My friend = he/she → needs!" },
+      { id: 34, en: "We need it", ru: "Нам это нужно", tip: "We + need (без -s)." },
+      { id: 35, en: "I think you need to work less", ru: "Я думаю, тебе нужно работать меньше", tip: "You need + to work less." },
+      { id: 36, en: "I need to see her", ru: "Мне нужно увидеть её", tip: "Her = её (him = его)." },
+      { id: 37, en: "I really need it", ru: "Мне это действительно нужно", tip: "Really ставится между подлежащим и глаголом: I really need it." },
+      { id: 38, en: "I need to solve that problem", ru: "Мне нужно решить ту проблему", tip: "Ту проблему = that problem (эту = this problem)." },
+      { id: 39, en: "My partner needs to solve these problems", ru: "Моему партнёру нужно решить эти проблемы", tip: "My partner = he/she → needs + to solve." },
+      { id: 40, en: "I really need you", ru: "Ты мне действительно нужна", tip: "Буквально: «Я действительно нуждаюсь в тебе» → I really need you." },
+      { id: 41, en: "I need money", ru: "Мне нужны деньги", tip: "I need money (без артикля и без to)." },
+      { id: 42, en: "She needs your advice", ru: "Ей нужен твой совет", tip: "She → needs!" },
+      { id: 43, en: "She needs it", ru: "Ей это нужно", tip: "She → needs!" },
+      { id: 44, en: "He needs it", ru: "Ему это нужно", tip: "He → needs!" },
+      { id: 45, en: "I think you need to work more", ru: "Я думаю, тебе нужно работать больше", tip: "Работать больше = to work more (меньше = less)." },
+      { id: 46, en: "My friend needs your advice right now", ru: "Моему другу нужен твой совет прямо сейчас", tip: "My friend = he/she → needs! Прямо сейчас = right now." }
+    ];
+
+    // ==========================
+    // ЗВУКОВОЙ ДВИЖОК (Web Audio + SpeechSynthesis)
+    // ==========================
+    const SoundFX = (() => {
+      let ctx = null;
+      let muted = false;
+
+      function ensureContext() {
+        if (!ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) ctx = new AudioCtx();
+        }
+        if (ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+      }
+
+      function playTone(freq, type, duration, startTimeOffset = 0, vol = 0.14, endFreq = null) {
+        if (muted) return;
+        ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime + startTimeOffset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) {
+          osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        }
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      return {
+        isMuted: () => muted,
+        toggleMute: () => {
+          muted = !muted;
+          return muted;
+        },
+        jump() {
+          // Классический 8-битный прыжок + монетка
+          playTone(320, 'square', 0.14, 0, 0.11, 640);
+          playTone(880, 'square', 0.16, 0.12, 0.10, 1180);
+        },
+        hurt() {
+          // Звук столкновения / потери сердца
+          playTone(220, 'sawtooth', 0.22, 0, 0.16, 75);
+          playTone(140, 'square', 0.28, 0.10, 0.14, 55);
+        },
+        gameOver() {
+          playTone(330, 'square', 0.18, 0, 0.13);
+          playTone(294, 'square', 0.18, 0.18, 0.13);
+          playTone(262, 'square', 0.18, 0.36, 0.13);
+          playTone(196, 'sawtooth', 0.45, 0.54, 0.15, 110);
+        },
+        click() {
+          playTone(540, 'triangle', 0.05, 0, 0.08);
+        },
+        speakEnglish(text) {
+          if (muted || !('speechSynthesis' in window)) return;
+          try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'en-US';
+            utter.rate = 0.95;
+            window.speechSynthesis.speak(utter);
+          } catch (e) {}
+        }
+      };
+    })();
+
+    // ==========================
+    // ГЕНЕРАТОР УМНЫХ ДИСТРАКТОРОВ (Урок need / needs)
+    // ==========================
+    function generateSmartDistractors(targetItem) {
+      const correct = targetItem.en;
+      const distractors = new Set();
+
+      // 1. Грамматическая мутация: need <-> needs
+      if (/\bneeds\b/.test(correct)) {
+        distractors.add(correct.replace(/\bneeds\b/, 'need'));
+      } else if (/\bneed\b/.test(correct)) {
+        distractors.add(correct.replace(/\bneed\b/, 'needs'));
+      }
+
+      // 2. Мутация частицы 'to' (добавить или убрать перед глаголом/существительным)
+      if (/\b(need|needs) to ([a-z]+)/.test(correct)) {
+        distractors.add(correct.replace(/\b(need|needs) to ([a-z]+)/, '$1 $2'));
+      } else if (/\b(need|needs) ([a-z]+)/.test(correct)) {
+        distractors.add(correct.replace(/\b(need|needs) ([a-z]+)/, '$1 to $2'));
+      }
+
+      // 3. Мутация местоимений или слов-ловушек
+      const swaps = [
+        [/\bhim\b/, 'her'],
+        [/\bher\b/, 'him'],
+        [/\bthem\b/, 'him'],
+        [/\bless\b/, 'more'],
+        [/\bmore\b/, 'less'],
+        [/\bthis mistake\b/, 'these mistakes'],
+        [/\bthese mistakes\b/, 'this mistake'],
+        [/\bthis problem\b/, 'that problem'],
+        [/\bthat problem\b/, 'this problem'],
+        [/\bthese problems\b/, 'this problem'],
+        [/\ba good job\b/, 'good job'],
+        [/\byour advice\b/, 'your advices'],
+        [/\bI really need\b/, 'I need really'],
+        [/\bShe needs\b/, 'Her needs'],
+        [/\bHe needs\b/, 'Him needs']
+      ];
+
+      for (const [regex, replacement] of swaps) {
+        if (regex.test(correct) && distractors.size < 3) {
+          const mutated = correct.replace(regex, replacement);
+          if (mutated !== correct) distractors.add(mutated);
+        }
+      }
+
+      // 4. Добираем похожие предложения из общего пула 46 фраз
+      const shuffledPool = [...SENTENCES]
+        .filter(s => s.en !== correct)
+        .sort(() => Math.random() - 0.5);
+
+      for (const candidate of shuffledPool) {
+        if (distractors.size >= 3) break;
+        distractors.add(candidate.en);
+      }
+
+      const options = [correct, ...Array.from(distractors).slice(0, 3)];
+      return options.sort(() => Math.random() - 0.5);
+    }
+
+    // ==========================
+    // СОСТОЯНИЕ ИГРЫ И UI
+    // ==========================
+    const state = {
+      status: 'START', // 'START' | 'RUNNING' | 'QUIZ' | 'GAMEOVER'
+      mode: 'choice',  // 'choice' | 'builder' | 'mixed'
+      hearts: 3,
+      score: 0,
+      highScore: parseInt(localStorage.getItem('dino_need_hiscore') || '0', 10),
+      speed: 5.4,
+      nightMode: false,
+      manualNight: false,
+      masteredIds: new Set(JSON.parse(localStorage.getItem('dino_need_mastered') || '[]')),
+      deckQueue: [],
+      missedThisRun: [],
+      totalAnswered: 0,
+      totalCorrect: 0,
+      currentQuestion: null,
+      quizLocked: false,
+      builderSelected: [],
+      builderTokens: [],
+      particles: []
+    };
+
+    // DOM Elements
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const heartsBox = document.getElementById('heartsBox');
+    const scoreVal = document.getElementById('scoreVal');
+    const hiScoreVal = document.getElementById('hiScoreVal');
+    const masteredVal = document.getElementById('masteredVal');
+    const startOverlay = document.getElementById('startOverlay');
+    const quizOverlay = document.getElementById('quizOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const quizBadge = document.getElementById('quizBadge');
+    const quizModeTag = document.getElementById('quizModeTag');
+    const ruPromptText = document.getElementById('ruPromptText');
+    const optionsGrid = document.getElementById('optionsGrid');
+    const builderArea = document.getElementById('builderArea');
+    const answerSlots = document.getElementById('answerSlots');
+    const wordBank = document.getElementById('wordBank');
+    const feedbackBox = document.getElementById('feedbackBox');
+    const gameOverSummary = document.getElementById('gameOverSummary');
+    const missedListBox = document.getElementById('missedListBox');
+
+    function formatScore(num) {
+      return String(Math.floor(num)).padStart(5, '0');
+    }
+
+    function updateHUD() {
+      scoreVal.textContent = formatScore(state.score);
+      hiScoreVal.textContent = formatScore(state.highScore);
+      masteredVal.textContent = `${state.masteredIds.size}/${SENTENCES.length}`;
+
+      for (let i = 0; i < 3; i++) {
+        const el = document.getElementById(`heart-${i}`);
+        if (i < state.hearts) {
+          el.textContent = '❤️';
+          el.classList.remove('lost');
+        } else {
+          el.textContent = '🖤';
+          el.classList.add('lost');
+        }
+      }
+    }
+
+    function burnHeartAnimation(heartIndex) {
+      const el = document.getElementById(`heart-${heartIndex}`);
+      if (!el) return;
+      el.classList.remove('burn');
+      void el.offsetWidth;
+      el.classList.add('burn');
+      setTimeout(() => {
+        el.textContent = '🖤';
+        el.classList.add('lost');
+      }, 300);
+    }
+
+    function refillDeck() {
+      // Приоритет фразам, которые ещё не освоены
+      const unmastered = SENTENCES.filter(s => !state.masteredIds.has(s.id));
+      const source = unmastered.length > 0 ? unmastered : SENTENCES;
+      state.deckQueue = [...source].sort(() => Math.random() - 0.5);
+    }
+
+    function drawNextSentence() {
+      if (state.deckQueue.length === 0) {
+        refillDeck();
+      }
+      return state.deckQueue.pop();
+    }
+
+    // ==========================
+    // CANVAS МИР (Динозавр, Кактусы, Птеродактили, Облака, Земля)
+    // ==========================
+    let canvasWidth = 900;
+    let canvasHeight = 340;
+    let groundY = 278;
+
+    const dino = {
+      x: 74,
+      y: 278,
+      vy: 0,
+      width: 44,
+      height: 48,
+      gravity: 0.72,
+      jumpPower: -14.8,
+      grounded: true,
+      legFrame: 0,
+      blinkTimer: 0,
+      hurtFlash: 0
+    };
+
+    let obstacles = [];
+    let clouds = [];
+    let pebbles = [];
+    let stars = [];
+    let groundScroll = 0;
+    let frameCount = 0;
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvasWidth = Math.max(300, rect.width);
+      canvasHeight = Math.max(240, rect.height);
+      canvas.width = canvasWidth * dpr;
+      canvas.height = canvasHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      groundY = canvasHeight - 54;
+      if (dino.grounded) {
+        dino.y = groundY;
+      }
+    }
+
+    function initWorldProps() {
+      clouds = [];
+      for (let i = 0; i < 4; i++) {
+        clouds.push({
+          x: 150 + i * 240,
+          y: 45 + (i % 3) * 32,
+          scale: 0.8 + (i % 2) * 0.25
+        });
+      }
+      pebbles = [];
+      for (let i = 0; i < 28; i++) {
+        pebbles.push({
+          x: Math.random() * 1000,
+          y: groundY + 8 + Math.random() * 26,
+          w: 2 + Math.floor(Math.random() * 6)
+        });
+      }
+      stars = [];
+      for (let i = 0; i < 18; i++) {
+        stars.push({
+          x: Math.random() * 1000,
+          y: 20 + Math.random() * 130,
+          size: Math.random() > 0.5 ? 2 : 3
+        });
+      }
+    }
+
+    function spawnObstacle() {
+      const sentence = drawNextSentence();
+      const canSpawnBird = state.score >= 300 && Math.random() < 0.24;
+      const type = canSpawnBird ? 'bird' : ['cactus_small', 'cactus_tall', 'cactus_cluster'][Math.floor(Math.random() * 3)];
+
+      let w = 28, h = 48, y = groundY;
+      if (type === 'cactus_tall') { w = 32; h = 60; }
+      if (type === 'cactus_cluster') { w = 52; h = 46; }
+      if (type === 'bird') { w = 44; h = 30; y = groundY - 36; }
+
+      obstacles.push({
+        x: canvasWidth + 60,
+        y,
+        w,
+        h,
+        type,
+        sentence,
+        resolved: false,
+        smashed: false
+      });
+    }
+
+    function spawnBurstParticles(x, y, color, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+        const speed = 2 + Math.random() * 4.5;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2,
+          life: 1,
+          color,
+          size: 4 + Math.random() * 4
+        });
+      }
+    }
+
+    // Отрисовка пиксельного Динозавра
+    function drawDino(palette) {
+      const x = Math.round(dino.x);
+      const y = Math.round(dino.y - dino.height);
+
+      ctx.save();
+      if (dino.hurtFlash > 0 && Math.floor(dino.hurtFlash * 10) % 2 === 0) {
+        ctx.fillStyle = '#d93025';
+      } else {
+        ctx.fillStyle = palette.fg;
+      }
+
+      // Голова и морда
+      ctx.fillRect(x + 20, y, 22, 16);
+      ctx.fillRect(x + 36, y + 6, 8, 6); // нос
+      // Челюсть
+      ctx.fillRect(x + 20, y + 16, 16, 4);
+
+      // Глаз
+      ctx.fillStyle = palette.bg;
+      if (dino.blinkTimer > 0) {
+        ctx.fillRect(x + 25, y + 6, 5, 2);
+      } else {
+        ctx.fillRect(x + 25, y + 4, 4, 4);
+      }
+
+      // Шея и туловище
+      ctx.fillStyle = (dino.hurtFlash > 0 && Math.floor(dino.hurtFlash * 10) % 2 === 0) ? '#d93025' : palette.fg;
+      ctx.fillRect(x + 18, y + 18, 12, 8);
+      ctx.fillRect(x + 10, y + 22, 22, 16);
+      ctx.fillRect(x + 6, y + 26, 24, 10);
+
+      // Хвост
+      ctx.fillRect(x + 2, y + 20, 6, 12);
+      ctx.fillRect(x, y + 16, 4, 10);
+
+      // Лапка передняя
+      ctx.fillRect(x + 32, y + 24, 6, 3);
+      ctx.fillRect(x + 35, y + 26, 3, 4);
+
+      // Ноги (анимация бега)
+      if (!dino.grounded) {
+        ctx.fillRect(x + 12, y + 38, 6, 10);
+        ctx.fillRect(x + 22, y + 38, 6, 10);
+      } else if (dino.legFrame === 0) {
+        ctx.fillRect(x + 12, y + 38, 6, 10);
+        ctx.fillRect(x + 12, y + 46, 9, 2);
+        ctx.fillRect(x + 22, y + 38, 6, 5);
+      } else {
+        ctx.fillRect(x + 12, y + 38, 6, 5);
+        ctx.fillRect(x + 22, y + 38, 6, 10);
+        ctx.fillRect(x + 22, y + 46, 9, 2);
+      }
+
+      ctx.restore();
+    }
+
+    function drawSingleCactus(x, bottomY, w, h, color) {
+      ctx.fillStyle = color;
+      const trunkW = Math.max(8, Math.round(w * 0.36));
+      const trunkX = Math.round(x + (w - trunkW) / 2);
+      // Основной ствол
+      ctx.fillRect(trunkX, bottomY - h, trunkW, h);
+      // Левая ветка
+      const armW = Math.round(w * 0.28);
+      ctx.fillRect(trunkX - armW, bottomY - Math.round(h * 0.65), armW, 6);
+      ctx.fillRect(trunkX - armW, bottomY - Math.round(h * 0.82), 6, Math.round(h * 0.22));
+      // Правая ветка
+      ctx.fillRect(trunkX + trunkW, bottomY - Math.round(h * 0.52), armW, 6);
+      ctx.fillRect(trunkX + trunkW + armW - 6, bottomY - Math.round(h * 0.72), 6, Math.round(h * 0.25));
+    }
+
+    function drawObstacle(obs, palette) {
+      if (obs.smashed) return;
+      const x = Math.round(obs.x);
+      const y = Math.round(obs.y);
+
+      if (obs.type === 'cactus_small' || obs.type === 'cactus_tall') {
+        drawSingleCactus(x, y, obs.w, obs.h, palette.cactus);
+      } else if (obs.type === 'cactus_cluster') {
+        drawSingleCactus(x, y, 24, 46, palette.cactus);
+        drawSingleCactus(x + 26, y, 24, 38, palette.cactus);
+      } else if (obs.type === 'bird') {
+        ctx.fillStyle = palette.fg;
+        // Тело и клюв птеродактиля
+        ctx.fillRect(x + 10, y - 16, 22, 10);
+        ctx.fillRect(x, y - 14, 12, 5); // клюв
+        ctx.fillRect(x + 30, y - 13, 12, 4); // хвост
+        // Крылья
+        const wingUp = Math.floor(frameCount / 10) % 2 === 0;
+        if (wingUp) {
+          ctx.fillRect(x + 16, y - 28, 10, 12);
+        } else {
+          ctx.fillRect(x + 16, y - 6, 10, 10);
+        }
+      }
+
+      // Небольшой индикатор номера фразы над препятствием
+      if (!obs.resolved) {
+        ctx.font = 'bold 11px "Courier New", monospace';
+        ctx.fillStyle = palette.muted;
+        ctx.textAlign = 'center';
+        ctx.fillText(`#${obs.sentence.id}`, x + obs.w / 2, y - obs.h - 8);
+      }
+    }
+
+    function drawCloud(cloud, color) {
+      ctx.fillStyle = color;
+      const x = Math.round(cloud.x);
+      const y = Math.round(cloud.y);
+      const s = cloud.scale;
+      ctx.fillRect(x, y, 48 * s, 12 * s);
+      ctx.fillRect(x + 10 * s, y - 8 * s, 26 * s, 10 * s);
+      ctx.fillRect(x + 22 * s, y - 12 * s, 14 * s, 8 * s);
+    }
+
+    function getPalette() {
+      if (state.nightMode) {
+        return {
+          bg: '#242529',
+          fg: '#e8eaed',
+          muted: '#7c8187',
+          cloud: '#35373c',
+          cactus: '#81c995'
+        };
+      }
+      return {
+        bg: '#ffffff',
+        fg: '#535353',
+        muted: '#9aa0a6',
+        cloud: '#e8eaed',
+        cactus: '#2e7d32'
+      };
+    }
+
+    // ==========================
+    // ЛОГИКА ВИКТОРИНЫ (QUIZ)
+    // ==========================
+    function openQuizForObstacle(obs) {
+      state.status = 'QUIZ';
+      state.quizLocked = false;
+      state.currentQuestion = {
+        obstacle: obs,
+        sentence: obs.sentence,
+        subMode: state.mode === 'mixed'
+          ? (Math.random() < 0.5 ? 'choice' : 'builder')
+          : state.mode
+      };
+
+      const item = obs.sentence;
+      quizBadge.textContent = `🌵 ПРЕПЯТСТВИЕ • ФРАЗА #${item.id} из 46`;
+      ruPromptText.textContent = item.ru;
+      feedbackBox.className = 'feedback-box';
+      feedbackBox.textContent = '';
+
+      if (state.currentQuestion.subMode === 'choice') {
+        quizModeTag.textContent = 'ВЫБЕРИ ПЕРЕВОД (1–4)';
+        optionsGrid.classList.remove('hidden');
+        builderArea.classList.add('hidden');
+        renderMultipleChoice(item);
+      } else {
+        quizModeTag.textContent = 'СОБЕРИ ФРАЗУ ПО СЛОВАМ';
+        optionsGrid.classList.add('hidden');
+        builderArea.classList.remove('hidden');
+        renderWordBuilder(item);
+      }
+
+      quizOverlay.classList.remove('hidden');
+    }
+
+    function renderMultipleChoice(item) {
+      const options = generateSmartDistractors(item);
+      optionsGrid.innerHTML = '';
+
+      options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.dataset.value = optText;
+        btn.innerHTML = `<span class="option-key">${idx + 1}</span><span>${optText}</span>`;
+        btn.addEventListener('click', () => handleChoiceAnswer(optText, btn));
+        optionsGrid.appendChild(btn);
+      });
+    }
+
+    function handleChoiceAnswer(selectedText, clickedBtn) {
+      if (state.quizLocked) return;
+      state.quizLocked = true;
+
+      const correctText = state.currentQuestion.sentence.en;
+      const isCorrect = selectedText === correctText;
+
+      const allBtns = optionsGrid.querySelectorAll('.option-btn');
+      allBtns.forEach(b => {
+        b.disabled = true;
+        if (b.dataset.value === correctText) {
+          b.classList.add('correct');
+        } else if (b === clickedBtn && !isCorrect) {
+          b.classList.add('wrong');
+        }
+      });
+
+      finalizeQuizAnswer(isCorrect);
+    }
+
+    function renderWordBuilder(item) {
+      const words = item.en.split(' ');
+      state.builderTokens = words
+        .map((word, index) => ({ id: index, word, used: false }))
+        .sort(() => Math.random() - 0.5);
+      state.builderSelected = [];
+      updateWordBuilderUI();
+    }
+
+    function updateWordBuilderUI() {
+      answerSlots.className = 'answer-slots';
+      answerSlots.innerHTML = '';
+
+      if (state.builderSelected.length === 0) {
+        const ph = document.createElement('span');
+        ph.className = 'slots-placeholder';
+        ph.textContent = 'Нажимай на слова ниже, чтобы собрать перевод...';
+        answerSlots.appendChild(ph);
+      } else {
+        state.builderSelected.forEach((token, slotIdx) => {
+          const tile = document.createElement('button');
+          tile.className = 'word-tile selected-tile';
+          tile.textContent = token.word;
+          tile.disabled = state.quizLocked;
+          tile.addEventListener('click', () => {
+            if (state.quizLocked) return;
+            SoundFX.click();
+            token.used = false;
+            state.builderSelected.splice(slotIdx, 1);
+            updateWordBuilderUI();
+          });
+          answerSlots.appendChild(tile);
+        });
+      }
+
+      wordBank.innerHTML = '';
+      state.builderTokens.forEach(token => {
+        const tile = document.createElement('button');
+        tile.className = 'word-tile' + (token.used ? ' used' : '');
+        tile.textContent = token.word;
+        tile.disabled = token.used || state.quizLocked;
+        tile.addEventListener('click', () => {
+          if (state.quizLocked || token.used) return;
+          SoundFX.click();
+          token.used = true;
+          state.builderSelected.push(token);
+          updateWordBuilderUI();
+        });
+        wordBank.appendChild(tile);
+      });
+    }
+
+    function handleBuilderSubmit() {
+      if (state.quizLocked || state.builderSelected.length === 0) return;
+      state.quizLocked = true;
+
+      const userSentence = state.builderSelected.map(t => t.word).join(' ');
+      const correctText = state.currentQuestion.sentence.en;
+      const isCorrect = userSentence.toLowerCase() === correctText.toLowerCase();
+
+      answerSlots.classList.add(isCorrect ? 'correct' : 'wrong');
+      updateWordBuilderUI();
+      finalizeQuizAnswer(isCorrect);
+    }
+
+    function finalizeQuizAnswer(isCorrect) {
+      const { sentence, obstacle } = state.currentQuestion;
+      state.totalAnswered++;
+      SoundFX.speakEnglish(sentence.en);
+
+      if (isCorrect) {
+        state.totalCorrect++;
+        state.score += 100;
+        if (state.score > state.highScore) {
+          state.highScore = state.score;
+          localStorage.setItem('dino_need_hiscore', String(state.highScore));
+        }
+
+        state.masteredIds.add(sentence.id);
+        localStorage.setItem('dino_need_mastered', JSON.stringify(Array.from(state.masteredIds)));
+        updateHUD();
+
+        feedbackBox.className = 'feedback-box show success';
+        feedbackBox.innerHTML = `✅ Отлично! <strong>${sentence.en}</strong> (+100 очков)`;
+        SoundFX.jump();
+
+        setTimeout(() => {
+          quizOverlay.classList.add('hidden');
+          obstacle.resolved = true;
+          state.status = 'RUNNING';
+          // Динозаврик совершает высокий прыжок через кактус
+          dino.vy = dino.jumpPower;
+          dino.grounded = false;
+          state.speed = Math.min(9.5, state.speed + 0.14);
+          spawnBurstParticles(dino.x + 20, dino.y, '#34a853', 12);
+        }, 700);
+      } else {
+        // Ошибка: сгорает 1 сердце!
+        state.hearts = Math.max(0, state.hearts - 1);
+        if (!state.missedThisRun.some(m => m.id === sentence.id)) {
+          state.missedThisRun.push(sentence);
+        }
+
+        burnHeartAnimation(state.hearts);
+        SoundFX.hurt();
+
+        feedbackBox.className = 'feedback-box show error';
+        feedbackBox.innerHTML = `❌ Правильно: <strong>${sentence.en}</strong><br><span style="font-weight:500;">💡 ${sentence.tip}</span>`;
+
+        setTimeout(() => {
+          quizOverlay.classList.add('hidden');
+          obstacle.resolved = true;
+          obstacle.smashed = true;
+          dino.hurtFlash = 1.2;
+          spawnBurstParticles(obstacle.x + obstacle.w / 2, obstacle.y - 20, '#ea4335', 22);
+          updateHUD();
+
+          if (state.hearts <= 0) {
+            triggerGameOver();
+          } else {
+            state.status = 'RUNNING';
+          }
+        }, 2100);
+      }
+    }
+
+    // ==========================
+    // УПРАВЛЕНИЕ СОСТОЯНИЯМИ ИГРЫ
+    // ==========================
+    function startNewGame() {
+      SoundFX.click();
+      state.hearts = 3;
+      state.score = 0;
+      state.speed = 5.4;
+      state.missedThisRun = [];
+      state.totalAnswered = 0;
+      state.totalCorrect = 0;
+      state.particles = [];
+      obstacles = [];
+      dino.y = groundY;
+      dino.vy = 0;
+      dino.grounded = true;
+      dino.hurtFlash = 0;
+
+      refillDeck();
+      updateHUD();
+
+      startOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      quizOverlay.classList.add('hidden');
+      state.status = 'RUNNING';
+
+      // Первый кактус появится быстро, чтобы не скучать
+      spawnObstacle();
+      obstacles[0].x = canvasWidth * 0.72;
+    }
+
+    function triggerGameOver() {
+      state.status = 'GAMEOVER';
+      SoundFX.gameOver();
+
+      const accuracy = state.totalAnswered > 0
+        ? Math.round((state.totalCorrect / state.totalAnswered) * 100)
+        : 0;
+
+      gameOverSummary.innerHTML = `Счёт: <strong>${state.score}</strong> • Точность: <strong>${accuracy}%</strong> • Освоено фраз: <strong>${state.masteredIds.size}/46</strong>`;
+
+      if (state.missedThisRun.length > 0) {
+        missedListBox.classList.remove('hidden');
+        missedListBox.innerHTML = `<div style="font-weight:800; margin-bottom:6px; color:var(--error-text);">📝 Повтори фразы с ошибками (${state.missedThisRun.length}):</div>` +
+          state.missedThisRun.map(m => `<div class="missed-item"><strong>${m.en}</strong> — ${m.ru}</div>`).join('');
+      } else {
+        missedListBox.classList.add('hidden');
+      }
+
+      gameOverOverlay.classList.remove('hidden');
+    }
+
+    // ==========================
+    // ГЛАВНЫЙ ИГРОВОЙ ЦИКЛ (60 FPS)
+    // ==========================
+    function updateGame() {
+      frameCount++;
+
+      // Автоматическая смена дня и ночи каждые 700 очков (если пользователь не зафиксировал тему)
+      if (!state.manualNight && state.status === 'RUNNING') {
+        const shouldBeNight = Math.floor(state.score / 700) % 2 === 1;
+        if (shouldBeNight !== state.nightMode) {
+          state.nightMode = shouldBeNight;
+          document.body.classList.toggle('night-mode', state.nightMode);
+        }
+      }
+
+      if (dino.hurtFlash > 0) {
+        dino.hurtFlash = Math.max(0, dino.hurtFlash - 0.03);
+      }
+
+      // Моргание глаз динозавра
+      if (dino.blinkTimer > 0) {
+        dino.blinkTimer--;
+      } else if (Math.random() < 0.006) {
+        dino.blinkTimer = 10;
+      }
+
+      // Обновление частиц
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.22;
+        p.life -= 0.032;
+        if (p.life <= 0) state.particles.splice(i, 1);
+      }
+
+      if (state.status !== 'RUNNING') return;
+
+      // Дистанция и счёт
+      state.score += state.speed * 0.045;
+      if (state.score > state.highScore) {
+        state.highScore = Math.floor(state.score);
+        localStorage.setItem('dino_need_hiscore', String(state.highScore));
+      }
+      if (frameCount % 4 === 0) {
+        scoreVal.textContent = formatScore(state.score);
+        hiScoreVal.textContent = formatScore(state.highScore);
+      }
+
+      // Физика динозавра
+      if (!dino.grounded) {
+        dino.vy += dino.gravity;
+        dino.y += dino.vy;
+        if (dino.y >= groundY) {
+          dino.y = groundY;
+          dino.vy = 0;
+          dino.grounded = true;
+        }
+      } else if (frameCount % 6 === 0) {
+        dino.legFrame = 1 - dino.legFrame;
+      }
+
+      // Движение земли и облаков
+      groundScroll = (groundScroll + state.speed) % 40;
+      clouds.forEach(c => {
+        c.x -= state.speed * 0.22;
+        if (c.x < -80) c.x = canvasWidth + 60;
+      });
+      pebbles.forEach(p => {
+        p.x -= state.speed;
+        if (p.x < -10) p.x = canvasWidth + Math.random() * 40;
+      });
+
+      // Спавн и движение препятствий
+      const lastObs = obstacles[obstacles.length - 1];
+      if (!lastObs || lastObs.x < canvasWidth - (340 + Math.random() * 140)) {
+        spawnObstacle();
+      }
+
+      for (let i = obstacles.length - 1; i >= 0; i--) {
+        const obs = obstacles[i];
+        obs.x -= state.speed;
+
+        // Если препятствие приблизилось к динозавру и ещё не решено — ставим на паузу и задаём вопрос!
+        const triggerZone = dino.x + dino.width + 44;
+        if (!obs.resolved && obs.x <= triggerZone && obs.x + obs.w >= dino.x) {
+          openQuizForObstacle(obs);
+          break;
+        }
+
+        if (obs.x + obs.w < -60) {
+          obstacles.splice(i, 1);
+        }
+      }
+    }
+
+    function renderGame() {
+      const palette = getPalette();
+      ctx.fillStyle = palette.bg;
+      ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+      // Звёзды и луна ночью
+      if (state.nightMode) {
+        ctx.fillStyle = '#e8eaed';
+        stars.forEach(s => {
+          ctx.fillRect(s.x % canvasWidth, s.y, s.size, s.size);
+        });
+        // Полумесяц
+        ctx.beginPath();
+        ctx.arc(canvasWidth - 95, 52, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = palette.bg;
+        ctx.beginPath();
+        ctx.arc(canvasWidth - 88, 48, 14, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Облака
+      clouds.forEach(c => drawCloud(c, palette.cloud));
+
+      // Линия пустыни и камушки
+      ctx.strokeStyle = palette.fg;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.lineTo(canvasWidth, groundY);
+      ctx.stroke();
+
+      ctx.fillStyle = palette.muted;
+      pebbles.forEach(p => {
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), p.w, 2);
+      });
+
+      // Препятствия и Динозавр
+      obstacles.forEach(obs => drawObstacle(obs, palette));
+      drawDino(palette);
+
+      // Частицы эффектов
+      state.particles.forEach(p => {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      });
+      ctx.globalAlpha = 1;
+    }
+
+    function gameLoop() {
+      updateGame();
+      renderGame();
+      requestAnimationFrame(gameLoop);
+    }
+
+    // ==========================
+    // ШПАРГАЛКА / СЛОВАРЬ (46 ФРАЗ)
+    // ==========================
+    const dictModal = document.getElementById('dictModal');
+    const dictList = document.getElementById('dictList');
+    const dictSearchInput = document.getElementById('dictSearchInput');
+
+    function renderDictionary(filter = '') {
+      const q = filter.trim().toLowerCase();
+      const filtered = SENTENCES.filter(s =>
+        s.en.toLowerCase().includes(q) || s.ru.toLowerCase().includes(q)
+      );
+
+      dictList.innerHTML = filtered.map(item => {
+        const mastered = state.masteredIds.has(item.id);
+        return `
+          <div class="dict-row">
+            <span class="dict-num">${mastered ? '✅' : '#' + item.id}</span>
+            <span class="dict-en">${item.en}</span>
+            <span class="dict-ru">${item.ru}</span>
+            <button class="speak-btn" onclick="SoundFX.speakEnglish('${item.en.replace(/'/g, "\\'")}')">🔊</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================
+    // СОБЫТИЯ И КЛАВИАТУРА
+    // ==========================
+    function syncModeButtons(selectedMode) {
+      state.mode = selectedMode;
+      document.querySelectorAll('.mode-pill').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mode === selectedMode);
+      });
+    }
+
+    document.querySelectorAll('.mode-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        SoundFX.click();
+        syncModeButtons(btn.dataset.mode);
+      });
+    });
+
+    document.getElementById('startGameBtn').addEventListener('click', startNewGame);
+    document.getElementById('restartGameBtn').addEventListener('click', startNewGame);
+
+    document.getElementById('speakPromptBtn').addEventListener('click', () => {
+      if (state.currentQuestion) {
+        SoundFX.speakEnglish(state.currentQuestion.sentence.en);
+      }
+    });
+
+    document.getElementById('clearBuilderBtn').addEventListener('click', () => {
+      if (state.quizLocked) return;
+      SoundFX.click();
+      state.builderTokens.forEach(t => (t.used = false));
+      state.builderSelected = [];
+      updateWordBuilderUI();
+    });
+
+    document.getElementById('submitBuilderBtn').addEventListener('click', handleBuilderSubmit);
+
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      SoundFX.click();
+      state.manualNight = true;
+      state.nightMode = !state.nightMode;
+      document.body.classList.toggle('night-mode', state.nightMode);
+    });
+
+    document.getElementById('muteToggleBtn').addEventListener('click', (e) => {
+      const muted = SoundFX.toggleMute();
+      e.currentTarget.textContent = muted ? '🔇 Без звука' : '🔊 Звук';
+    });
+
+    document.getElementById('openDictBtn').addEventListener('click', () => {
+      SoundFX.click();
+      renderDictionary(dictSearchInput.value);
+      dictModal.classList.remove('hidden');
+    });
+
+    document.getElementById('closeDictBtn').addEventListener('click', () => {
+      SoundFX.click();
+      dictModal.classList.add('hidden');
+    });
+
+    dictModal.addEventListener('click', (e) => {
+      if (e.target === dictModal) dictModal.classList.add('hidden');
+    });
+
+    dictSearchInput.addEventListener('input', (e) => {
+      renderDictionary(e.target.value);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (!dictModal.classList.contains('hidden')) {
+        if (e.key === 'Escape') dictModal.classList.add('hidden');
+        return;
+      }
+
+      if (state.status === 'START' || state.status === 'GAMEOVER') {
+        if (e.code === 'Space' || e.code === 'Enter') {
+          e.preventDefault();
+          startNewGame();
+        }
+        return;
+      }
+
+      if (state.status === 'QUIZ' && !state.quizLocked) {
+        if (state.currentQuestion.subMode === 'choice') {
+          const idx = ['1', '2', '3', '4'].indexOf(e.key);
+          if (idx !== -1) {
+            const btns = optionsGrid.querySelectorAll('.option-btn');
+            if (btns[idx]) btns[idx].click();
+          }
+        } else if (state.currentQuestion.subMode === 'builder') {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            handleBuilderSubmit();
+          } else if (e.key === 'Backspace' && state.builderSelected.length > 0) {
+            e.preventDefault();
+            const last = state.builderSelected.pop();
+            last.used = false;
+            updateWordBuilderUI();
+          }
+        }
+      }
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Инициализация при загрузке страницы
+    window.onload = function () {
+      resizeCanvas();
+      initWorldProps();
+      updateHUD();
+      gameLoop();
+    };
+  </script>
+</body>
+</html>
