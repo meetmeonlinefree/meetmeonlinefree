@@ -1,0 +1,2877 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Cosmic Cat: Solar English — 3D Orbit Edition · Lesson #12 (05.12.2026)</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.145.0/build/three.min.js"></script>
+<style>
+  :root {
+    --bg: #02040c;
+    --glass: rgba(8, 15, 34, 0.78);
+    --glass-hi: rgba(8, 14, 32, 0.92);
+    --border: rgba(108, 212, 255, 0.28);
+    --border-hi: rgba(108, 212, 255, 0.65);
+    --cyan: #5ce1ff;
+    --emerald: #34f5a8;
+    --amber: #ffbe4d;
+    --rose: #ff5c7c;
+    --violet: #a78bfa;
+    --text: #f2f7ff;
+    --dim: #9cb3d6;
+    --font: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    user-select: none;
+  }
+
+  #webglCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    z-index: 0;
+    cursor: grab;
+  }
+  #webglCanvas.dragging { cursor: grabbing; }
+  #webglCanvas.hovering { cursor: pointer; }
+
+  #catOverlayCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    display: block;
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  #labelsLayer {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .planet-label-3d {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    pointer-events: auto;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(6, 13, 30, 0.74);
+    border: 1px solid rgba(108, 212, 255, 0.35);
+    backdrop-filter: blur(8px);
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #e6f4ff;
+    white-space: nowrap;
+    transition: border-color 0.2s, background 0.2s, transform 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .planet-label-3d:hover,
+  .planet-label-3d.focused {
+    background: rgba(14, 42, 86, 0.92);
+    border-color: var(--cyan);
+    box-shadow: 0 0 18px rgba(92, 225, 255, 0.45);
+    color: #fff;
+  }
+
+  .planet-label-3d .star-mini { color: var(--amber); font-size: 10px; }
+
+  .ui-root {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .glass {
+    background: var(--glass);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.52), 0 0 26px rgba(92, 225, 255, 0.11);
+    pointer-events: auto;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.14s, background 0.2s, border-color 0.2s, box-shadow 0.2s;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .btn:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.15);
+    border-color: rgba(108, 212, 255, 0.6);
+    transform: translateY(-1px);
+  }
+  .btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #00b8ff 0%, #3b82f6 52%, #6366f1 100%);
+    border-color: rgba(165, 243, 252, 0.55);
+    box-shadow: 0 8px 26px rgba(0, 184, 255, 0.36);
+    color: #fff;
+  }
+
+  .btn-emerald {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    border-color: rgba(110, 231, 183, 0.55);
+    box-shadow: 0 8px 24px rgba(16, 185, 129, 0.34);
+    color: #fff;
+  }
+
+  .btn-sm { padding: 7px 12px; font-size: 12.5px; border-radius: 10px; }
+  .btn-icon { width: 36px; height: 36px; padding: 0; border-radius: 10px; font-size: 16px; }
+
+  /* ==================== TOP GLOBAL HUD ==================== */
+  .top-hud {
+    margin: 14px 16px 0;
+    padding: 10px 16px;
+    border-radius: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .brand-orb {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #fff6c2, #ff9900 55%, #b83200);
+    box-shadow: 0 0 18px rgba(255, 175, 45, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+  }
+
+  .brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+  .brand-sub { font-size: 11.5px; color: var(--cyan); font-weight: 600; }
+
+  .hud-center-stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .pill-stat {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+
+  .pill-stat .v { color: var(--cyan); }
+  .pill-stat.amber .v { color: var(--amber); }
+  .pill-stat.emerald .v { color: var(--emerald); }
+
+  .hud-fuel-bar {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    min-width: 210px;
+  }
+  .hud-fuel-bar.active { display: flex; }
+
+  .fuel-track {
+    flex: 1;
+    height: 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+  }
+  .fuel-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #00c6ff, #34f5a8);
+    box-shadow: 0 0 12px rgba(52, 245, 168, 0.7);
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  /* ==================== PLANET INSPECTOR CARD (ORBIT VIEW) ==================== */
+  .inspector-card {
+    position: fixed;
+    right: 18px;
+    top: 84px;
+    width: min(410px, calc(100vw - 32px));
+    max-height: calc(100vh - 188px);
+    overflow-y: auto;
+    border-radius: 24px;
+    padding: 20px 22px;
+    display: none;
+    flex-direction: column;
+    gap: 14px;
+    z-index: 14;
+    animation: slideInRight 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .inspector-card.open { display: flex; }
+
+  @keyframes slideInRight {
+    from { opacity: 0; transform: translateX(22px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  .insp-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .insp-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--cyan);
+    margin-bottom: 3px;
+  }
+
+  .insp-name { font-size: 22px; font-weight: 800; line-height: 1.15; }
+  .insp-subtitle { font-size: 13.5px; color: var(--amber); font-weight: 600; margin-top: 3px; }
+
+  .insp-facts {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .fact-row {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 13px;
+    padding: 10px 12px;
+  }
+
+  .fact-row .fk {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--cyan);
+  }
+
+  .fact-row .fv-ru { font-size: 13.5px; color: #eef6ff; margin-top: 3px; line-height: 1.4; }
+  .fact-row .fv-en { font-size: 12.5px; color: var(--dim); margin-top: 2px; line-height: 1.38; }
+
+  .insp-mission-box {
+    padding: 11px 13px;
+    border-radius: 13px;
+    background: rgba(52, 245, 168, 0.09);
+    border: 1px solid rgba(52, 245, 168, 0.32);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .insp-stars { font-size: 16px; letter-spacing: 2px; color: rgba(255,255,255,0.2); }
+  .insp-stars .lit { color: var(--amber); text-shadow: 0 0 10px rgba(255,190,77,0.7); }
+
+  .insp-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .insp-audio-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+
+  /* ==================== BOTTOM ORBIT CONTROLS DOCK ==================== */
+  .orbit-dock {
+    margin: 0 16px 14px;
+    padding: 10px 14px;
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    align-self: center;
+    max-width: min(1140px, calc(100vw - 24px));
+  }
+
+  .orbit-dock.hidden { display: none; }
+
+  .dock-controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .speed-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--dim);
+    font-weight: 600;
+  }
+
+  .speed-control input[type="range"] {
+    width: 110px;
+    accent-color: var(--cyan);
+    cursor: pointer;
+  }
+
+  .orbit-tip {
+    font-size: 12px;
+    color: var(--dim);
+  }
+
+  .planet-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .planet-pill {
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.055);
+    color: #dbeafe;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+
+  .planet-pill:hover,
+  .planet-pill.active {
+    background: rgba(92, 225, 255, 0.2);
+    border-color: var(--cyan);
+    color: #fff;
+  }
+
+  .planet-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ==================== FLIGHT APPROACH BANNER ==================== */
+  .approach-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    display: none;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .approach-overlay.active { display: flex; }
+
+  .approach-top {
+    margin: 80px 20px 0;
+    padding: 12px 18px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .approach-bottom {
+    margin: 0 20px 22px;
+    padding: 14px 20px;
+    border-radius: 18px;
+    align-self: center;
+    max-width: 740px;
+    text-align: center;
+  }
+
+  .mono { font-family: ui-monospace, Consolas, monospace; color: var(--cyan); font-size: 13px; }
+
+  /* ==================== SURFACE GAMEPLAY PANEL ==================== */
+  .practice-stage {
+    position: fixed;
+    inset: 80px 18px 18px;
+    z-index: 13;
+    display: none;
+    align-items: center;
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+  .practice-stage.active { display: flex; }
+
+  .task-card {
+    width: min(560px, 54vw);
+    max-height: calc(100vh - 104px);
+    overflow-y: auto;
+    border-radius: 24px;
+    padding: 22px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .task-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .mode-chip {
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    background: rgba(92, 225, 255, 0.16);
+    border: 1px solid rgba(92, 225, 255, 0.45);
+    color: var(--cyan);
+  }
+  .mode-chip.builder { background: rgba(167, 139, 250, 0.18); border-color: rgba(167, 139, 250, 0.5); color: #ddd0ff; }
+  .mode-chip.audio { background: rgba(255, 190, 77, 0.16); border-color: rgba(255, 190, 77, 0.5); color: var(--amber); }
+
+  .prompt-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 16px;
+    padding: 15px 17px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .prompt-sub { font-size: 12.5px; color: var(--dim); font-weight: 600; }
+  .prompt-main { font-size: clamp(19px, 2.2vw, 24px); font-weight: 800; line-height: 1.3; }
+
+  .audio-bar {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 13px;
+    border-radius: 14px;
+    background: rgba(92, 225, 255, 0.09);
+    border: 1px solid rgba(92, 225, 255, 0.34);
+    flex-wrap: wrap;
+  }
+  .audio-bar.active { display: flex; }
+
+  .opt-list { display: grid; grid-template-columns: 1fr; gap: 9px; }
+  .opt-list.two-col { grid-template-columns: 1fr 1fr; }
+
+  .opt-btn {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px 14px;
+    border-radius: 13px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .opt-btn:hover:not(:disabled) { background: rgba(92, 225, 255, 0.16); border-color: rgba(92, 225, 255, 0.55); transform: translateX(3px); }
+  .opt-btn .k {
+    width: 25px; height: 25px; border-radius: 7px; flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.09); color: var(--cyan);
+    display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800;
+  }
+  .opt-btn.correct { background: rgba(52, 245, 168, 0.2); border-color: var(--emerald); }
+  .opt-btn.correct .k { background: var(--emerald); color: #032217; }
+  .opt-btn.wrong { background: rgba(255, 92, 124, 0.2); border-color: var(--rose); animation: shake 0.32s; }
+  .opt-btn.wrong .k { background: var(--rose); color: #fff; }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    60% { transform: translateX(6px); }
+  }
+
+  .builder-box { display: none; flex-direction: column; gap: 11px; }
+  .builder-box.active { display: flex; }
+
+  .builder-tray {
+    min-height: 58px;
+    padding: 11px;
+    border-radius: 14px;
+    background: rgba(3, 8, 22, 0.65);
+    border: 1.5px dashed rgba(92, 225, 255, 0.38);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .builder-tray.correct { border-style: solid; border-color: var(--emerald); background: rgba(16, 185, 129, 0.15); }
+  .builder-tray.wrong { border-style: solid; border-color: var(--rose); animation: shake 0.32s; }
+
+  .tile-bank { display: flex; flex-wrap: wrap; gap: 8px; }
+  .tile {
+    padding: 8px 13px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(108, 212, 255, 0.36);
+    color: #fff;
+    font-family: inherit;
+    font-size: 14.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.12s, background 0.16s, opacity 0.16s;
+  }
+  .tile:hover:not(:disabled) { background: rgba(92, 225, 255, 0.24); transform: translateY(-2px); }
+  .tile.placed { background: linear-gradient(135deg, rgba(0, 184, 255, 0.34), rgba(99, 102, 241, 0.34)); border-color: var(--cyan); }
+  .tile.used { opacity: 0.22; pointer-events: none; }
+
+  .feedback-panel {
+    display: none;
+    padding: 12px 14px;
+    border-radius: 14px;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 13.5px;
+  }
+  .feedback-panel.show { display: flex; }
+  .feedback-panel.ok { background: rgba(16, 185, 129, 0.17); border: 1px solid rgba(52, 245, 168, 0.5); }
+  .feedback-panel.err { background: rgba(255, 92, 124, 0.16); border: 1px solid rgba(255, 92, 124, 0.5); }
+  .hint-box {
+    background: rgba(0, 0, 0, 0.25);
+    border-left: 3px solid var(--amber);
+    padding: 8px 10px;
+    border-radius: 9px;
+    color: #fde68a;
+    font-size: 12.8px;
+    line-height: 1.45;
+  }
+
+  /* ==================== MODALS (COMPLETE & CHEAT SHEET) ==================== */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(2, 5, 16, 0.72);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    pointer-events: auto;
+  }
+  .modal-bg.open { display: flex; }
+
+  .modal-win {
+    width: min(860px, 96vw);
+    max-height: 90vh;
+    border-radius: 24px;
+    background: var(--glass-hi);
+    border: 1px solid var(--border-hi);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.72);
+  }
+
+  .modal-head {
+    padding: 17px 22px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .modal-body {
+    padding: 18px 22px 22px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .rules-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px; }
+  .rule-box {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 15px;
+    padding: 13px 14px;
+  }
+  .rule-box h4 { color: var(--cyan); font-size: 14.5px; margin-bottom: 7px; }
+  .rule-code {
+    font-family: ui-monospace, Consolas, monospace;
+    background: rgba(92, 225, 255, 0.11);
+    padding: 7px 9px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    margin-bottom: 7px;
+  }
+  .rule-txt { font-size: 12.8px; color: var(--dim); line-height: 1.42; }
+
+  .vocab-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  .vocab-item {
+    background: rgba(52, 245, 168, 0.09);
+    border: 1px solid rgba(52, 245, 168, 0.32);
+    border-radius: 13px;
+    padding: 11px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .sent-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 13px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .sent-item.mastered { border-color: rgba(52, 245, 168, 0.35); background: rgba(52, 245, 168, 0.07); }
+
+  .tab-row { display: flex; gap: 8px; padding: 12px 22px 0; flex-wrap: wrap; }
+  .tab-btn {
+    padding: 7px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--dim);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .tab-btn.active { background: rgba(92, 225, 255, 0.18); border-color: var(--cyan); color: #fff; }
+
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-thumb { background: rgba(92, 225, 255, 0.3); border-radius: 999px; }
+
+  @media (max-width: 960px) {
+    .top-hud { margin: 8px 8px 0; padding: 8px 10px; }
+    .hud-center-stats { display: none; }
+    .inspector-card { right: 8px; left: 8px; top: auto; bottom: 118px; width: auto; max-height: 50vh; }
+    .practice-stage { inset: 66px 10px 10px; align-items: flex-end; justify-content: center; }
+    .task-card { width: 100%; max-height: 60vh; padding: 15px; }
+    .rules-grid, .vocab-row { grid-template-columns: 1fr; }
+    .orbit-tip { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="webglCanvas"></canvas>
+<canvas id="catOverlayCanvas"></canvas>
+<div id="labelsLayer"></div>
+
+<div class="ui-root">
+  <!-- GLOBAL TOP HUD -->
+  <header class="top-hud glass">
+    <div class="brand-group">
+      <div class="brand-orb">🐱</div>
+      <div>
+        <div class="brand-title">Cosmic Cat: Solar English</div>
+        <div class="brand-sub" id="hudSubLine">3D Interactive Solar System · Lesson #12 (05.12.2026)</div>
+      </div>
+    </div>
+
+    <div class="hud-center-stats" id="hudOrbitStats">
+      <div class="pill-stat amber">★ <span class="v" id="statStars">0 / 30</span></div>
+      <div class="pill-stat emerald">✓ <span class="v" id="statMastered">0 / 31</span> фраз</div>
+    </div>
+
+    <div class="hud-fuel-bar" id="hudFuelWrap">
+      <span style="font-size:12.5px; font-weight:700; color:var(--dim);">⚡ Fuel:</span>
+      <div class="fuel-track"><div class="fuel-fill" id="hudFuelFill"></div></div>
+      <span style="font-size:13px; font-weight:800; color:var(--emerald);" id="hudFuelPct">0%</span>
+    </div>
+
+    <div class="hud-actions">
+      <button id="btnOrbitMap" class="btn btn-sm btn-primary">🪐 Орбиты / Solar Map</button>
+      <button id="btnCheatSheet" class="btn btn-sm">📖 Шпаргалка №12</button>
+      <a href="index.html" class="btn btn-sm" title="Открыть 2D-версию Space Cat: English Odyssey">🚀 2D Odyssey</a>
+      <button id="btnMute" class="btn btn-icon" title="Звук / Sound">🔊</button>
+    </div>
+  </header>
+
+  <!-- BOTTOM ORBIT CONTROLS DOCK -->
+  <div class="orbit-dock glass" id="orbitDock">
+    <div class="dock-controls-row">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button id="btnPlayPause" class="btn btn-sm">⏸ Пауза орбит</button>
+        <button id="btnResetCam" class="btn btn-sm">🔭 Вся система</button>
+        <label class="speed-control">
+          <span>⚡ Скорость:</span>
+          <input type="range" id="rngOrbitSpeed" min="0.1" max="3.5" step="0.1" value="1" />
+          <span id="lblOrbitSpeed" style="color:var(--cyan); min-width:30px;">1.0×</span>
+        </label>
+      </div>
+      <div class="orbit-tip">🖱️ Вращайте 3D-камеру · Колёсико: зум · Нажмите на любую планету или Луну!</div>
+    </div>
+    <div class="planet-pills" id="planetPills"></div>
+  </div>
+</div>
+
+<!-- PLANET INSPECTOR CARD (ON CLICKING ANY PLANET / MOON) -->
+<aside class="inspector-card glass" id="inspectorCard">
+  <div class="insp-head">
+    <div>
+      <span class="insp-tag" id="inspTag">PLANET INSPECTOR</span>
+      <div class="insp-name" id="inspName">Земля / Earth</div>
+      <div class="insp-subtitle" id="inspSubtitle">Our home, the only known planet with life</div>
+    </div>
+    <button id="btnCloseInspector" class="btn btn-sm">✕</button>
+  </div>
+
+  <div class="insp-facts" id="inspFacts"></div>
+
+  <div class="insp-mission-box">
+    <div>
+      <div style="font-size:11px; font-weight:800; color:var(--emerald); text-transform:uppercase;">Миссия урока #12</div>
+      <div style="font-size:13.5px; font-weight:700; margin-top:2px;" id="inspTopic">Rule of 2 verbs</div>
+    </div>
+    <div class="insp-stars" id="inspStars">★ ★ ★</div>
+  </div>
+
+  <div class="insp-actions">
+    <div class="insp-audio-row">
+      <button id="btnPronouncePlanet" class="btn btn-sm">🔊 Pronounce English</button>
+      <button id="btnPronouncePlanetSlow" class="btn btn-sm" title="Медленно">🐢 0.75x</button>
+    </div>
+    <button id="btnFlyPractice" class="btn btn-primary" style="padding:13px 16px; font-size:15px;">
+      🚀 Fly &amp; Practice Here / Лететь сюда
+    </button>
+  </div>
+</aside>
+
+<!-- ORBITAL APPROACH CINEMATIC OVERLAY -->
+<div class="approach-overlay" id="approachOverlay">
+  <div class="approach-top glass">
+    <div class="mono" id="approachTelemetry">ORBITAL APPROACH · TARGET LOCKED</div>
+    <button id="btnSkipApproach" class="btn btn-sm btn-primary">Skip Approach &raquo; / Пропустить</button>
+  </div>
+  <div class="approach-bottom glass">
+    <div style="font-size:15px; font-weight:800; color:var(--amber);" id="approachTitle">Приближаемся к планете...</div>
+    <div style="font-size:13px; color:#dbeafe; margin-top:4px;" id="approachDesc"></div>
+  </div>
+</div>
+
+<!-- SURFACE PRACTICE STAGE -->
+<section class="practice-stage" id="practiceStage">
+  <div class="task-card glass">
+    <div class="task-header">
+      <span class="mode-chip" id="taskModeChip">🎯 Choice Quiz</span>
+      <span style="font-size:12.5px; font-weight:700; color:var(--dim);" id="taskProgress">Задание 1 / 7</span>
+    </div>
+
+    <div class="prompt-card">
+      <div class="prompt-sub" id="promptSub">Переведите на английский:</div>
+      <div class="prompt-main" id="promptMain">Мне это нравится</div>
+      <div id="vocabBadgeSlot"></div>
+    </div>
+
+    <div class="audio-bar" id="audioBar">
+      <button id="btnListenTask" class="btn btn-sm btn-primary">🔊 Listen / Прослушать</button>
+      <button id="btnListenTaskSlow" class="btn btn-sm">🐢 0.75x</button>
+      <button id="btnShowTranscript" class="btn btn-sm" style="margin-left:auto;">💬 Показать текст</button>
+    </div>
+
+    <div class="opt-list" id="optList"></div>
+
+    <div class="builder-box" id="builderBox">
+      <div class="builder-tray" id="builderTray"></div>
+      <div class="tile-bank" id="tileBank"></div>
+      <div style="display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <div style="display:flex; gap:8px;">
+          <button id="btnUndoTile" class="btn btn-sm">⌫ Назад</button>
+          <button id="btnClearTiles" class="btn btn-sm">↺ Очистить</button>
+        </div>
+        <button id="btnCheckBuilder" class="btn btn-sm btn-primary" disabled>✓ Проверить / Check</button>
+      </div>
+    </div>
+
+    <div class="feedback-panel" id="feedbackPanel">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+        <div>
+          <div id="fbTitle" style="font-weight:800;"></div>
+          <div id="fbSentence" style="font-size:15.5px; font-weight:800; color:#fff; margin-top:2px;"></div>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button id="btnFbListen" class="btn btn-sm">🔊 Listen</button>
+          <button id="btnFbSlow" class="btn btn-sm">🐢</button>
+        </div>
+      </div>
+      <div class="hint-box" id="fbHint" style="display:none;"></div>
+    </div>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
+      <span style="font-size:11.5px; color:var(--dim);">Клавиши: 1–4 · Enter · R аудио</span>
+      <button id="btnNextTask" class="btn btn-emerald" style="display:none;">Далее / Next →</button>
+    </div>
+  </div>
+</section>
+
+<!-- MISSION COMPLETE MODAL -->
+<div class="modal-bg" id="modalComplete">
+  <div class="modal-win" style="max-width:500px; text-align:center;">
+    <div class="modal-body" style="align-items:center; padding:28px 24px;">
+      <div style="font-size:12px; font-weight:800; color:var(--emerald); letter-spacing:0.08em;">🚀 FUEL CORE 100% CHARGED!</div>
+      <div style="font-size:42px; letter-spacing:8px; color:rgba(255,255,255,0.2);" id="compStars">★ ★ ★</div>
+      <h2 id="compTitle" style="font-size:24px;">Миссия выполнена!</h2>
+      <p id="compDesc" style="font-size:14px; color:var(--dim); line-height:1.5;"></p>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:100%;">
+        <div class="rule-box" style="text-align:center;"><div style="font-size:19px; font-weight:800; color:var(--cyan);" id="compAcc">100%</div><div style="font-size:11px; color:var(--dim);">Точность</div></div>
+        <div class="rule-box" style="text-align:center;"><div style="font-size:19px; font-weight:800; color:var(--amber);" id="compTotalStars">3</div><div style="font-size:11px; color:var(--dim);">Всего звёзд</div></div>
+        <div class="rule-box" style="text-align:center;"><div style="font-size:19px; font-weight:800; color:var(--emerald);" id="compMastered">7/31</div><div style="font-size:11px; color:var(--dim);">Фраз освоено</div></div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:9px; width:100%; margin-top:6px;">
+        <button id="btnCompNext" class="btn btn-primary">🚀 К следующей планете →</button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button id="btnCompReplay" class="btn">↺ Повторить</button>
+          <button id="btnCompOrbit" class="btn">🪐 В 3D Орбиты</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CHEAT SHEET MODAL ("Шпаргалка Урока №12") -->
+<div class="modal-bg" id="modalCheat">
+  <div class="modal-win">
+    <div class="modal-head">
+      <h3 style="font-size:18px;">📖 Шпаргалка Урока №12 · Lesson #12 (05.12.2026)</h3>
+      <button id="btnCloseCheat" class="btn btn-sm">✕ Закрыть</button>
+    </div>
+    <div class="tab-row">
+      <button class="tab-btn active" data-tab="rules">📚 Правила и новые слова</button>
+      <button class="tab-btn" data-tab="phrases">📝 Все 31 фраза урока (с аудио)</button>
+    </div>
+    <div class="modal-body" id="cheatContent"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================================
+     1. FULL LESSON #12 CURRICULUM (05.12.2026) — ALL 31 SENTENCES + 3 WORDS
+     ========================================================================= */
+
+  const NEW_WORDS = [
+    { en: 'Train', ru: 'тренировать', ipa: '/treɪn/', example: 'I want to train my memory', distractors: ['Memory', 'Regularly', 'Discuss'] },
+    { en: 'Memory', ru: 'память', ipa: '/ˈmem.ər.i/', example: 'I need to train my memory', distractors: ['Train', 'Regularly', 'Channel'] },
+    { en: 'Regularly', ru: 'регулярно', ipa: '/ˈreɡ.jə.lə.li/', example: 'I want to train more regularly', distractors: ['Memory', 'Really', 'Possible'] }
+  ];
+
+  const SENTENCES = [
+    // Block 1: I like / likes
+    { id: 1, block: 1, en: 'I like it', ru: 'Мне это нравится', distractors: ['I likes it', 'I like', 'I need it'], ruDistractors: ['Нам это нравится', 'Мне это нужно', 'Ему это нравится'], hint: 'С I / We / You / They глагол like без окончания -s: I like it.' },
+    { id: 2, block: 1, en: 'We like it', ru: 'Нам это нравится', distractors: ['We likes it', 'Us like it', 'We need it'], ruDistractors: ['Им это нравится', 'Мне это нравится', 'Нам это нужно'], hint: 'С We (мы) глагол без -s: We like it.' },
+    { id: 3, block: 1, en: 'You like it', ru: 'Тебе / Вам это нравится', distractors: ['You likes it', 'Your like it', 'You need it'], ruDistractors: ['Им это нравится', 'Тебе / Вам это нужно', 'Ей это нравится'], hint: 'You = «ты / вы», окончание -s не добавляется: You like it.' },
+    { id: 4, block: 1, en: 'They like it', ru: 'Им это нравится', distractors: ['They likes it', 'Them like it', 'They need it'], ruDistractors: ['Нам это нравится', 'Им это нужно', 'Ему это нравится'], hint: 'С They (они) ставим like без -s: They like it.' },
+    { id: 5, block: 1, en: 'I really like this channel', ru: 'Мне действительно нравится этот канал', distractors: ['I really likes this channel', 'I like really this channel', 'I really need this channel'], ruDistractors: ['Мне действительно нужны эти уроки', 'Мне это нравится', 'Я хотел бы знать больше английских слов'], hint: 'Слово really (действительно) ставится перед глаголом: I really like this channel.' },
+    { id: 6, block: 1, en: 'He likes it', ru: 'Ему это нравится', distractors: ['He like it', 'Him likes it', 'He needs it'], ruDistractors: ['Ей это нравится', 'Ему это нужно', 'Мне это нравится'], hint: 'С He / She обязательно добавляем -s: He likes it!' },
+    { id: 7, block: 1, en: 'She likes it', ru: 'Ей это нравится', distractors: ['She like it', 'Her likes it', 'She needs it'], ruDistractors: ['Ему это нравится', 'Ей это нужно', 'Им это нравится'], hint: 'С He / She обязательно добавляем -s: She likes it!' },
+
+    // Block 2: I'd like (I would like)
+    { id: 8, block: 2, en: "I'd like a cup of coffee", ru: 'Я хотел бы чашку кофе', distractors: ['I like a cup of coffee', "I'd like cup of coffee", "I'd likes a cup of coffee"], ruDistractors: ['Я хотел бы чашку чая', 'Я хотел бы сделать это', 'Мне это нравится'], hint: "I'd like = I would like (Я хотел бы). Не забудь артикль a: a cup of coffee." },
+    { id: 9, block: 2, en: "I'd like a cup of tea", ru: 'Я хотел бы чашку чая', distractors: ['I like a cup of tea', "I'd like cup of tea", "I'd like to a cup of tea"], ruDistractors: ['Я хотел бы чашку кофе', 'Мне нужно сделать это', 'Я хочу сделать это'], hint: "I'd like = Я хотел бы. «Чашка чая» = a cup of tea." },
+    { id: 10, block: 2, en: "I'd like to know more English words", ru: 'Я хотел бы знать больше английских слов', distractors: ["I'd like know more English words", 'I like to know more English words', "I'd like to know English more words"], ruDistractors: ['Мне действительно нужно выучить английский как можно быстрее', 'Он старается найти больше времени для английского', 'Я хотел бы обсудить это с тобой / с вами'], hint: "Два глагола подряд: I'd like + to + know (Я хотел бы знать)." },
+    { id: 11, block: 2, en: "I'd like to discuss it with you", ru: 'Я хотел бы обсудить это с тобой / с вами', distractors: ["I'd like discuss it with you", 'I like to discuss it with you', "I'd like to discuss with you it"], ruDistractors: ['Я хотел бы знать больше английских слов', 'Я хотел бы сделать это', 'Мне нужно позвонить им'], hint: "После I'd like перед глаголом discuss ставим to: I'd like to discuss it with you." },
+
+    // Block 3: I need / needs
+    { id: 12, block: 3, en: 'I need it', ru: 'Мне это нужно', distractors: ['I needs it', 'I to need it', 'I like it'], ruDistractors: ['Мне это нравится', 'Нам это нужно', 'Ему это нужно'], hint: 'С I / We / You / They ставим need без -s: I need it.' },
+    { id: 13, block: 3, en: 'We need it', ru: 'Нам это нужно', distractors: ['We needs it', 'Us need it', 'We like it'], ruDistractors: ['Им это нужно', 'Мне это нужно', 'Нам это нравится'], hint: 'С We (мы) глагол без -s: We need it.' },
+    { id: 14, block: 3, en: 'You need it', ru: 'Тебе / Вам это нужно', distractors: ['You needs it', 'Your need it', 'You like it'], ruDistractors: ['Тебе / Вам это нравится', 'Им это нужно', 'Ей это нужно'], hint: 'С You глагол need без -s: You need it.' },
+    { id: 15, block: 3, en: 'They need it', ru: 'Им это нужно', distractors: ['They needs it', 'Them need it', 'They like it'], ruDistractors: ['Нам это нужно', 'Им это нравится', 'Ему это нужно'], hint: 'С They (они) ставим need без -s: They need it.' },
+    { id: 16, block: 3, en: 'I need to call him', ru: 'Мне нужно позвонить ему', distractors: ['I need call him', 'I needs to call him', 'I need to call he'], ruDistractors: ['Мне нужно позвонить ей', 'Мне нужно позвонить им', 'Мне нужно сделать это'], hint: 'Правило 2 глаголов: need + to + call. «Ему» = him.' },
+    { id: 17, block: 3, en: 'I need to call her', ru: 'Мне нужно позвонить ей', distractors: ['I need call her', 'I needs to call her', 'I need to call she'], ruDistractors: ['Мне нужно позвонить ему', 'Мне нужно позвонить им', 'Ей это нужно'], hint: 'Два глагола: need + to + call. «Ей» = her.' },
+    { id: 18, block: 3, en: 'I need to call them', ru: 'Мне нужно позвонить им', distractors: ['I need call them', 'I need to call they', 'I needs to call them'], ruDistractors: ['Мне нужно позвонить ему', 'Мне нужно позвонить ей', 'Им это нужно'], hint: 'Два глагола: need + to + call. «Им» = them.' },
+    { id: 19, block: 3, en: 'I really need these lessons', ru: 'Мне действительно нужны эти уроки', distractors: ['I really needs these lessons', 'I really need this lessons', 'I need really these lessons'], ruDistractors: ['Мне действительно нравится этот канал', 'Мне действительно нужно выучить английский как можно быстрее', 'Мне нужно тренировать свою память'], hint: 'Уроки (lessons) — мн. число → these (эти): I really need these lessons.' },
+    { id: 20, block: 3, en: 'I really need to learn English as soon as possible', ru: 'Мне действительно нужно выучить английский как можно быстрее', distractors: ['I really need learn English as soon as possible', 'I really needs to learn English as soon as possible', 'I really like to learn English as soon as possible'], ruDistractors: ['Мне действительно нужны эти уроки', 'Он старается найти больше времени для английского', 'Я хотел бы знать больше английских слов'], hint: 'Правило 2 глаголов: need + to + learn. «Как можно быстрее» = as soon as possible.' },
+    { id: 21, block: 3, en: 'He needs it', ru: 'Ему это нужно', distractors: ['He need it', 'Him needs it', 'He likes it'], ruDistractors: ['Ей это нужно', 'Ему это нравится', 'Мне это нужно'], hint: 'С He / She к глаголу добавляем -s: He needs it!' },
+    { id: 22, block: 3, en: 'She needs it', ru: 'Ей это нужно', distractors: ['She need it', 'Her needs it', 'She likes it'], ruDistractors: ['Ему это нужно', 'Ей это нравится', 'Нам это нужно'], hint: 'С He / She к глаголу добавляем -s: She needs it!' },
+
+    // Block 4: Rule of 2 verbs (verb + to + verb)
+    { id: 23, block: 4, en: 'I want to do it', ru: 'Я хочу сделать это', distractors: ['I want do it', 'I wants to do it', 'I need to do it'], ruDistractors: ['Мне нужно сделать это', 'Я стараюсь сделать это', 'Я хотел бы сделать это'], hint: 'Правило двух глаголов (verb + to + verb): I want TO do it!' },
+    { id: 24, block: 4, en: "I'd like to do it", ru: 'Я хотел бы сделать это', distractors: ["I'd like do it", 'I like to do it', "I'd likes to do it"], ruDistractors: ['Я хочу сделать это', 'Мне нужно сделать это', 'Мне это нравится'], hint: "Два глагола: I'd like + to + do it." },
+    { id: 25, block: 4, en: 'I need to do it', ru: 'Мне нужно сделать это', distractors: ['I need do it', 'I needs to do it', 'I want to do it'], ruDistractors: ['Я хочу сделать это', 'Я стараюсь сделать это', 'Мне это нужно'], hint: 'Между глаголами need и do ставим to: I need to do it.' },
+    { id: 26, block: 4, en: 'I try to do it', ru: 'Я стараюсь сделать это', distractors: ['I try do it', 'I tries to do it', 'I want to do it'], ruDistractors: ['Я хочу сделать это', 'Мне нужно сделать это', 'Я хотел бы сделать это'], hint: 'С I ставим try без -s, и to перед вторым глаголом: I try to do it.' },
+    { id: 27, block: 4, en: 'I want to train my memory', ru: 'Я хочу тренировать свою память', distractors: ['I want train my memory', 'I need to train my memory', 'I want to memory my train'], ruDistractors: ['Мне нужно тренировать свою память', 'Я хочу тренироваться более регулярно', 'Я хочу сделать это'], hint: 'Новые слова: train (тренировать), memory (память). И want + to + train!', vocabTip: 'Train — тренировать · Memory — память' },
+    { id: 28, block: 4, en: 'I need to train my memory', ru: 'Мне нужно тренировать свою память', distractors: ['I need train my memory', 'I needs to train my memory', 'I want to train my memory'], ruDistractors: ['Я хочу тренировать свою память', 'Я хочу тренироваться более регулярно', 'Мне нужно сделать это'], hint: 'Правило 2 глаголов: need + to + train. Memory = память.', vocabTip: 'Train — тренировать · Memory — память' },
+    { id: 29, block: 4, en: 'I want to train more regularly', ru: 'Я хочу тренироваться более регулярно', distractors: ['I want train more regularly', 'I want to train regularly more', 'I need to train more regularly'], ruDistractors: ['Я хочу тренировать свою память', 'Мне нужно тренировать свою память', 'Он старается найти больше времени для английского'], hint: 'Новое слово: regularly (регулярно). «Более регулярно» = more regularly!', vocabTip: 'Regularly — регулярно' },
+    { id: 30, block: 4, en: 'We need to pay for it', ru: 'Нам нужно заплатить за это', distractors: ['We need pay for it', 'We needs to pay for it', 'We need to pay it'], ruDistractors: ['Нам это нужно', 'Мне нужно сделать это', 'Им это нужно'], hint: 'Правило 2 глаголов: need + to + pay. «Заплатить за» = pay for.' },
+    { id: 31, block: 4, en: 'He tries to find more time for English', ru: 'Он старается найти больше времени для английского', distractors: ['He try to find more time for English', 'He tries find more time for English', 'He trys to find more time for English'], ruDistractors: ['Я хотел бы знать больше английских слов', 'Мне действительно нужно выучить английский как можно быстрее', 'Я хочу тренироваться более регулярно'], hint: 'С He/She: try → tries (y меняется на ies) + правило 2 глаголов: tries TO find!' }
+  ];
+
+  const SMAP = Object.fromEntries(SENTENCES.map(s => [s.id, s]));
+
+  /* =========================================================================
+     2. ALL 10 CELESTIAL BODIES (ORBITAL + BILINGUAL FACTS + LESSON #12 TASKS)
+     ========================================================================= */
+
+  const BODIES = [
+    {
+      id: 'mercury',
+      nameRu: 'Меркурий', nameEn: 'Mercury',
+      titleEn: 'Smallest and closest to the Sun',
+      titleRu: 'Самая маленькая и ближайшая к Солнцу планета',
+      dotColor: '#b59d8d', rimColor: '#ffae52',
+      orbitRadius: 14, radius: 1.05, orbitSpeed: 0.56, spinSpeed: 0.35, tilt: 0.03,
+      facts: [
+        { k: 'Размер / Size', ru: 'Диаметр ~4 879 км — самая маленькая планета системы.', en: 'Diameter ~4,879 km — the smallest planet in the Solar System.' },
+        { k: 'Орбита / Orbit', ru: '58 млн км от Солнца; год длится всего 88 земных дней.', en: '58 million km from the Sun; one year takes only 88 Earth days.' },
+        { k: 'Атмосфера и особенности / Features', ru: 'Почти без атмосферы, покрыта кратерами; Солнце выглядит в 3 раза крупнее!', en: 'Almost no atmosphere, cratered rocky crust, extreme hot/cold temperatures.' }
+      ],
+      speechFact: 'Mercury is the smallest planet and the closest to the Sun. One year on Mercury takes only 88 Earth days.',
+      topic: "I'd like (I would like)",
+      tasks: [
+        { sid: 8, mode: 'quiz' }, { sid: 9, mode: 'builder' },
+        { sid: 10, mode: 'builder' }, { sid: 11, mode: 'quiz' },
+        { sid: 8, mode: 'audio' }, { sid: 10, mode: 'audio' }
+      ]
+    },
+    {
+      id: 'venus',
+      nameRu: 'Венера', nameEn: 'Venus',
+      titleEn: 'Hottest planet in the Solar System',
+      titleRu: 'Самая горячая планета Солнечной системы',
+      dotColor: '#e8a44a', rimColor: '#ffcb6b',
+      orbitRadius: 20, radius: 1.55, orbitSpeed: 0.42, spinSpeed: -0.18, tilt: 3.09,
+      facts: [
+        { k: 'Размер / Size', ru: 'Диаметр ~12 104 км — почти близнец Земли по размеру.', en: 'Diameter ~12,104 km — nearly Earth’s twin in size.' },
+        { k: 'Орбита / Orbit', ru: '108 млн км от Солнца; вращается в обратную сторону!', en: '108 million km from the Sun and spins backwards compared to most planets.' },
+        { k: 'Атмосфера и особенности / Features', ru: 'Густые золотисто-оранжевые облака создают парниковый эффект до +465 °C.', en: 'Thick golden sulfuric clouds trap heat, making Venus the hottest planet.' }
+      ],
+      speechFact: 'Venus is the hottest planet in our Solar System, wrapped in thick golden clouds.',
+      topic: 'I need / needs (Part 1)',
+      tasks: [
+        { sid: 12, mode: 'quiz' }, { sid: 13, mode: 'quiz' },
+        { sid: 14, mode: 'builder' }, { sid: 15, mode: 'quiz' },
+        { sid: 21, mode: 'quiz' }, { sid: 22, mode: 'audio' }
+      ]
+    },
+    {
+      id: 'earth',
+      nameRu: 'Земля', nameEn: 'Earth',
+      titleEn: 'Our home, the only known planet with life',
+      titleRu: 'Наш дом — единственная известная планета с жизнью',
+      dotColor: '#38bdf8', rimColor: '#7ce0ff',
+      orbitRadius: 27, radius: 1.75, orbitSpeed: 0.32, spinSpeed: 0.85, tilt: 0.41,
+      facts: [
+        { k: 'Размер / Size', ru: 'Диаметр ~12 742 км — крупнейшая каменистая планета.', en: 'Diameter ~12,742 km — the largest rocky planet.' },
+        { k: 'Орбита / Orbit', ru: '150 млн км от Солнца (1 астрономическая единица, 365 дней).', en: '150 million km from the Sun; orbits once every 365 days.' },
+        { k: 'Атмосфера и особенности / Features', ru: 'Жидкие океаны, богатая кислородом атмосфера и зелёная биосфера.', en: 'Liquid water oceans, oxygen-rich blue sky, and thriving life.' }
+      ],
+      speechFact: 'Earth is our home, the only known planet with liquid oceans and life.',
+      topic: 'Rule of 2 Verbs (verb + to + verb)',
+      tasks: [
+        { sid: 23, mode: 'quiz' }, { sid: 24, mode: 'builder' },
+        { sid: 25, mode: 'quiz' }, { sid: 26, mode: 'builder' },
+        { sid: 27, mode: 'builder' }, { sid: 28, mode: 'audio' },
+        { sid: 29, mode: 'builder' }, { sid: 30, mode: 'quiz' },
+        { sid: 31, mode: 'builder' }
+      ]
+    },
+    {
+      id: 'moon',
+      nameRu: 'Луна', nameEn: 'The Moon',
+      titleEn: 'Earth’s natural satellite',
+      titleRu: 'Единственный естественный спутник Земли',
+      dotColor: '#cbd5e1', rimColor: '#b8d4ff',
+      parentId: 'earth', orbitRadius: 3.9, radius: 0.58, orbitSpeed: 1.85, spinSpeed: 0.4, tilt: 0.11,
+      facts: [
+        { k: 'Размер / Size', ru: 'Диаметр ~3 474 км — примерно четверть диаметра Земли.', en: 'Diameter ~3,474 km — about one quarter the width of Earth.' },
+        { k: 'Орбита / Orbit', ru: 'Вращается вокруг Земли на расстоянии 384 400 км (27.3 дня).', en: 'Orbits Earth at 384,400 km every 27.3 days.' },
+        { k: 'Атмосфера и особенности / Features', ru: 'Древние ударные кратеры, слабая гравитация и голубая Земля на небе.', en: 'Ancient craters, low gravity, and glowing Earth visible in its dark sky.' }
+      ],
+      speechFact: 'The Moon is Earth’s natural satellite, covered in craters and orbiting our planet every 27 days.',
+      topic: 'I like / likes',
+      tasks: [
+        { sid: 1, mode: 'quiz' }, { sid: 2, mode: 'quiz' },
+        { sid: 3, mode: 'builder' }, { sid: 4, mode: 'quiz' },
+        { sid: 5, mode: 'builder' }, { sid: 6, mode: 'quiz' },
+        { sid: 7, mode: 'audio' }
+      ]
+    },
+    {
+      id: 'mars',
+      nameRu: 'Марс', nameEn: 'Mars',
+      titleEn: 'The Red Planet',
+      titleRu: 'Красная планета каньонов и вулканов',
+      dotColor: '#e0643b', rimColor: '#ff8a63',
+      orbitRadius: 35, radius: 1.32, orbitSpeed: 0.25, spinSpeed: 0.8, tilt: 0.44,
+      facts: [
+        { k: 'Размер / Size', ru: 'Диаметр ~6 779 км — примерно вдвое меньше Земли.', en: 'Diameter ~6,779 km — roughly half the size of Earth.' },
+        { k: 'Орбита / Orbit', ru: '228 млн км от Солнца; два маленьких спутника: Фобос и Деймос.', en: '228 million km from the Sun with two small moons: Phobos and Deimos.' },
+        { k: 'Атмосфера и особенности / Features', ru: 'Оксид железа окрашивает пустыни и пылевые бури в ржаво-красный цвет.', en: 'Iron-rich rusty dust, giant Olympus Mons volcano, and deep canyons.' }
+      ],
+      speechFact: 'Mars is the Red Planet, famous for its rusty red dust, deep canyons, and giant volcanoes.',
+      topic: 'I need to call... + New Words',
+      tasks: [
+        { type: 'vocab', wordIndex: 0, mode: 'quiz' },
+        { sid: 16, mode: 'builder' }, { sid: 17, mode: 'quiz' },
+        { type: 'vocab', wordIndex: 1, mode: 'quiz' },
+        { sid: 18, mode: 'audio' }, { sid: 19, mode: 'builder' },
+        { type: 'vocab', wordIndex: 2, mode: 'quiz' },
+        { sid: 20, mode: 'quiz' }
+      ]
+    },
+    {
+      id: 'jupiter',
+      nameRu: 'Юпитер', nameEn: 'Jupiter',
+      titleEn: 'Largest planet, a gas giant',
+      titleRu: 'Крупнейшая планета — газовый гигант',
+      dotColor: '#d9a06c', rimColor: '#ffc999',
+      orbitRadius: 46, radius: 3.3, orbitSpeed: 0.16, spinSpeed: 1.5, tilt: 0.05,
+      facts: [
+        { k: 'Размер / Size', ru: 'Диаметр ~139 820 км — больше всех остальных планет вместе взятых!', en: 'Diameter ~139,820 km — larger than all other planets combined!' },
+        { k: 'Орбита / Orbit', ru: '778 млн км от Солнца; сутки длятся меньше 10 часов!', en: '778 million km from the Sun; spins super fast in under 10 hours.' },
+        { k: 'Атмосфера и особенности / Features', ru: 'Полосы облаков и гигантский ураган — Большое Красное Пятно.', en: 'Swirling ammonia storm bands and the colossal Great Red Spot.' }
+      ],
+      speechFact: 'Jupiter is the largest planet in the Solar System, a gas giant famous for its Great Red Spot.',
+      topic: 'Mixed Practice (I like / I need)',
+      tasks: [
+        { sid: 5, mode: 'quiz' }, { sid: 6, mode: 'audio' },
+        { sid: 19, mode: 'builder' }, { sid: 20, mode: 'builder' },
+        { sid: 21, mode: 'quiz' }, { sid: 30, mode: 'builder' }
+      ]
+    },
+    {
+      id: 'saturn',
+      nameRu: 'Сатурн', nameEn: 'Saturn',
+      titleEn: 'Known for its prominent rings, a gas giant',
+      titleRu: 'Газовый гигант со знаменитыми сияющими кольцами',
+      dotColor: '#ebd094', rimColor: '#ffe4a8',
+      orbitRadius: 59, radius: 2.75, orbitSpeed: 0.12, spinSpeed: 1.35, tilt: 0.47, hasRings: 'saturn',
+      facts: [
+        { k: 'Размер / Size', ru: 'Диаметр ~116 460 км — вторая по величине планета.', en: 'Diameter ~116,460 km — the second largest planet.' },
+        { k: 'Орбита / Orbit', ru: '1.43 млрд км от Солнца; год длится 29.5 земных лет.', en: '1.43 billion km from the Sun; takes 29.5 Earth years to orbit.' },
+        { k: 'Атмосфера и особенности / Features', ru: 'Великолепная система ледяных колец с делениями, видимая издалека.', en: 'Dazzling icy ring system stretching hundreds of thousands of kilometers.' }
+      ],
+      speechFact: 'Saturn is a gas giant known for its prominent luminous rings made of ice and rock.',
+      topic: 'Word Builder Mastery',
+      tasks: [
+        { sid: 8, mode: 'builder' }, { sid: 11, mode: 'builder' },
+        { sid: 16, mode: 'builder' }, { sid: 27, mode: 'builder' },
+        { sid: 29, mode: 'builder' }, { sid: 31, mode: 'builder' }
+      ]
+    },
+    {
+      id: 'uranus',
+      nameRu: 'Уран', nameEn: 'Uranus',
+      titleEn: 'Rotates on its side, an ice giant',
+      titleRu: 'Ледяной гигант, вращающийся на боку (98°)',
+      dotColor: '#7be3f0', rimColor: '#9ef2ff',
+      orbitRadius: 72, radius: 2.05, orbitSpeed: 0.088, spinSpeed: 0.9, tilt: 1.71, hasRings: 'uranus',
+      facts: [
+        { k: 'Размер / Size', ru: 'Диаметр ~50 724 км — в 4 раза шире Земли.', en: 'Diameter ~50,724 km — four times wider than Earth.' },
+        { k: 'Орбита / Orbit', ru: '2.87 млрд км от Солнца; наклон оси 98° — катится «на боку»!', en: '2.87 billion km from the Sun, tilted 98 degrees on its side!' },
+        { k: 'Атмосфера и особенности / Features', ru: 'Бледно-голубой метан, ледяное ядро и тонкие вертикальные кольца.', en: 'Pale cyan methane clouds, icy interior, and tilted rings.' }
+      ],
+      speechFact: 'Uranus is a pale cyan ice giant that rotates on its side with tilted rings.',
+      topic: 'Listen & Translate Challenge',
+      tasks: [
+        { sid: 5, mode: 'audio' }, { sid: 7, mode: 'audio' },
+        { sid: 10, mode: 'audio' }, { sid: 17, mode: 'audio' },
+        { sid: 22, mode: 'audio' }, { sid: 28, mode: 'audio' },
+        { sid: 31, mode: 'audio' }
+      ]
+    },
+    {
+      id: 'neptune',
+      nameRu: 'Нептун', nameEn: 'Neptune',
+      titleEn: 'Farthest planet from the Sun, an ice giant',
+      titleRu: 'Самая далёкая планета от Солнца — ледяной гигант',
+      dotColor: '#3b82f6', rimColor: '#73b3ff',
+      orbitRadius: 84, radius: 2.0, orbitSpeed: 0.068, spinSpeed: 0.95, tilt: 0.49,
+      facts: [
+        { k: 'Размер / Size', ru: 'Диаметр ~49 244 км — глубокий сапфировый ледяной гигант.', en: 'Diameter ~49,244 km — a deep cobalt-blue ice giant.' },
+        { k: 'Орбита / Orbit', ru: '4.5 млрд км от Солнца — самая далёкая большая планета!', en: '4.5 billion km from the Sun — the farthest major planet.' },
+        { k: 'Атмосфера и особенности / Features', ru: 'Сверхзвуковые ветры до 2 100 км/ч — самые быстрые в системе!', en: 'Supersonic blue winds exceeding 2,100 km/h — the fastest in the Solar System.' }
+      ],
+      speechFact: 'Neptune is the farthest planet from the Sun, a deep blue ice giant with supersonic winds.',
+      topic: '2 Verbs & Tricky -s Endings',
+      tasks: [
+        { sid: 6, mode: 'quiz' }, { sid: 21, mode: 'quiz' },
+        { sid: 24, mode: 'builder' }, { sid: 26, mode: 'quiz' },
+        { sid: 29, mode: 'audio' }, { sid: 31, mode: 'builder' }
+      ]
+    },
+    {
+      id: 'pluto',
+      nameRu: 'Плутон', nameEn: 'Pluto',
+      titleEn: 'Icy dwarf planet at the edge of the Solar System',
+      titleRu: 'Ледяная карликовая планета на краю Солнечной системы',
+      dotColor: '#c4b5ab', rimColor: '#b9d4ff',
+      orbitRadius: 95, radius: 0.85, orbitSpeed: 0.052, spinSpeed: 0.35, tilt: 2.13,
+      facts: [
+        { k: 'Размер / Size', ru: 'Диаметр ~2 377 км — меньше нашей Луны.', en: 'Diameter ~2,377 km — smaller than Earth’s Moon.' },
+        { k: 'Орбита / Orbit', ru: '5.9 млрд км в поясе Койпера; один год длится 248 земных лет.', en: '5.9 billion km in the Kuiper Belt; one orbit takes 248 Earth years.' },
+        { k: 'Атмосфера и особенности / Features', ru: 'Азотные ледники и знаменитая светлая равнина в форме сердца!', en: 'Frozen nitrogen plains featuring a bright heart-shaped glacier!' }
+      ],
+      speechFact: 'Pluto is an icy dwarf planet at the edge of the Solar System with a famous heart-shaped ice plain.',
+      topic: 'Final Master Exam (All Lesson #12)',
+      tasks: [
+        { sid: 5, mode: 'quiz' }, { sid: 9, mode: 'builder' },
+        { sid: 11, mode: 'audio' }, { sid: 18, mode: 'builder' },
+        { sid: 20, mode: 'quiz' }, { sid: 22, mode: 'quiz' },
+        { sid: 27, mode: 'builder' }, { sid: 29, mode: 'audio' },
+        { sid: 30, mode: 'quiz' }, { sid: 31, mode: 'builder' }
+      ]
+    }
+  ];
+
+  const BODY_MAP = Object.fromEntries(BODIES.map(b => [b.id, b]));
+
+  /* =========================================================================
+     3. LOCALSTORAGE SAVE STATE
+     ========================================================================= */
+
+  const SAVE_KEY = 'cosmicCatSolarEnglish_L12_v1';
+  let save = (() => {
+    try {
+      const r = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+      return {
+        stars: r.stars || {},
+        mastered: Array.isArray(r.mastered) ? r.mastered : [],
+        soundOn: r.soundOn !== false
+      };
+    } catch { return { stars: {}, mastered: [], soundOn: true }; }
+  })();
+
+  function persistSave() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch {}
+  }
+
+  /* =========================================================================
+     4. AUDIO ENGINE (Web Speech API + Web Audio API SFX)
+     ========================================================================= */
+
+  const Sound = (() => {
+    let ctx = null;
+    let voice = null;
+
+    function ac() {
+      if (!save.soundOn) return null;
+      if (!ctx) {
+        const A = window.AudioContext || window.webkitAudioContext;
+        if (A) ctx = new A();
+      }
+      if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+      return ctx;
+    }
+
+    function pickVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const list = (window.speechSynthesis.getVoices() || []).filter(v => /^en(-|_)/i.test(v.lang));
+      if (!list.length) return null;
+      list.sort((a, b) => {
+        const score = v => {
+          const n = v.name.toLowerCase();
+          if (n.includes('google us english')) return 100;
+          if (n.includes('aria') || n.includes('jenny') || n.includes('natural')) return 95;
+          if (n.includes('samantha') || n.includes('daniel')) return 88;
+          return v.lang === 'en-US' ? 70 : 50;
+        };
+        return score(b) - score(a);
+      });
+      voice = list[0];
+      return voice;
+    }
+    if ('speechSynthesis' in window) {
+      pickVoice();
+      window.speechSynthesis.onvoiceschanged = pickVoice;
+    }
+
+    function speak(text, rate = 0.94) {
+      if (!save.soundOn || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US';
+        u.rate = rate;
+        const v = voice || pickVoice();
+        if (v) u.voice = v;
+        u.onstart = () => { overlayState.speaking = true; };
+        u.onend = u.onerror = () => { overlayState.speaking = false; };
+        window.speechSynthesis.speak(u);
+      } catch {}
+    }
+
+    function click() {
+      const c = ac(); if (!c) return;
+      const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+      o.frequency.setValueAtTime(620, t);
+      o.frequency.exponentialRampToValueAtTime(980, t + 0.05);
+      g.gain.setValueAtTime(0.07, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+      o.connect(g).connect(c.destination);
+      o.start(t); o.stop(t + 0.065);
+    }
+
+    function chime() {
+      const c = ac(); if (!c) return;
+      const t0 = c.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const t = t0 + i * 0.06, o = c.createOscillator(), g = c.createGain();
+        o.type = i === 3 ? 'triangle' : 'sine';
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.001, t);
+        g.gain.linearRampToValueAtTime(0.1, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.26);
+        o.connect(g).connect(c.destination);
+        o.start(t); o.stop(t + 0.28);
+      });
+    }
+
+    function errorTone() {
+      const c = ac(); if (!c) return;
+      const t = c.currentTime, o = c.createOscillator(), g = c.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(215, t);
+      o.frequency.linearRampToValueAtTime(150, t + 0.22);
+      g.gain.setValueAtTime(0.09, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      o.connect(g).connect(c.destination);
+      o.start(t); o.stop(t + 0.25);
+    }
+
+    function thruster(dur = 1.8) {
+      const c = ac(); if (!c) return;
+      const t = c.currentTime, len = Math.floor(c.sampleRate * dur);
+      const buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) { last = (last + 0.04 * (Math.random() * 2 - 1)) / 1.04; d[i] = last; }
+      const src = c.createBufferSource(); src.buffer = buf;
+      const flt = c.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.setValueAtTime(240, t);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.11, t + 0.2);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      src.connect(flt).connect(g).connect(c.destination);
+      src.start(t); src.stop(t + dur);
+    }
+
+    function fanfare() {
+      const c = ac(); if (!c) return;
+      const t0 = c.currentTime;
+      [[523.25, 659.25, 783.99], [587.33, 739.99, 880], [659.25, 783.99, 987.77], [783.99, 1046.5, 1318.5]].forEach((ch, idx) => {
+        const t = t0 + idx * 0.15, dur = idx === 3 ? 0.85 : 0.22;
+        ch.forEach(f => {
+          const o = c.createOscillator(), g = c.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(f, t);
+          g.gain.setValueAtTime(0.001, t); g.gain.linearRampToValueAtTime(0.06, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+        });
+      });
+    }
+
+    return { speak, click, chime, errorTone, thruster, fanfare };
+  })();
+
+  /* =========================================================================
+     5. PROCEDURAL PBR-LIKE PLANETARY TEXTURES & THREE.JS 3D SOLAR SYSTEM
+     ========================================================================= */
+
+  function hash2(x, y, s) {
+    const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  function snoise(x, y, s) {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    const a = hash2(ix, iy, s), b = hash2(ix + 1, iy, s), c = hash2(ix, iy + 1, s), d = hash2(ix + 1, iy + 1, s);
+    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+  }
+  function fbm(x, y, s, oct = 4) {
+    let v = 0, a = 0.5, f = 1;
+    for (let i = 0; i < oct; i++) { v += a * snoise(x * f, y * f, s + i * 19); f *= 2.04; a *= 0.5; }
+    return v;
+  }
+
+  function makePlanetTextures(id) {
+    const W = 512, H = 256;
+    const diffC = document.createElement('canvas'); diffC.width = W; diffC.height = H;
+    const bumpC = document.createElement('canvas'); bumpC.width = W; bumpC.height = H;
+    const dg = diffC.getContext('2d'), bg = bumpC.getContext('2d');
+    const di = dg.createImageData(W, H), bi = bg.createImageData(W, H);
+    const dd = di.data, bd = bi.data;
+
+    for (let y = 0; y < H; y++) {
+      const v = y / H; // 0..1
+      const lat = (v - 0.5) * 2; // -1..1
+      for (let x = 0; x < W; x++) {
+        const u = x / W;
+        // Seamless tileable X via periodic angle mapping
+        const ang = u * Math.PI * 2;
+        const nx = Math.cos(ang) * 2.2 + 4, ny = Math.sin(ang) * 2.2 + 4, nz = lat * 2.8 + 4;
+        const idx = (y * W + x) * 4;
+        let r = 150, g = 150, b = 150, h = 128;
+
+        if (id === 'sun') {
+          const n = fbm(nx * 2.2, ny * 2.2 + nz * 1.4, 5, 4);
+          r = 255; g = 165 + n * 85; b = 30 + n * 120; h = 128;
+        } else if (id === 'mercury') {
+          const n = fbm(nx * 2.1, nz * 2.1 + ny, 12, 4);
+          const cr = snoise(nx * 5.2, nz * 5.2 + ny * 3, 18);
+          const v0 = 105 + n * 75 + (cr > 0.75 ? -40 : cr > 0.69 ? 25 : 0);
+          r = v0 * 1.1; g = v0 * 0.98; b = v0 * 0.9; h = v0;
+        } else if (id === 'venus') {
+          const sw = fbm(nx * 1.5, nz * 3.0 + ny * 0.7, 23, 4);
+          const band = Math.sin(lat * 11 + sw * 4.5) * 0.5 + 0.5;
+          r = 215 + band * 38; g = 138 + band * 62; b = 52 + band * 32; h = 120 + band * 40;
+        } else if (id === 'earth') {
+          const cont = fbm(nx * 1.6 + 1, nz * 1.6 + ny * 0.9, 34, 4);
+          const pole = Math.abs(lat) > 0.82;
+          if (pole) { r = 236; g = 245; b = 255; h = 170; }
+          else if (cont > 0.51) {
+            const el = (cont - 0.51) * 3.4;
+            r = 46 + el * 92; g = 148 + el * 34; b = 64 + el * 18; h = 155 + el * 80;
+          } else {
+            const dp = cont / 0.51;
+            r = 12 + dp * 24; g = 65 + dp * 78; b = 162 + dp * 68; h = 95;
+          }
+        } else if (id === 'moon') {
+          const n = fbm(nx * 2.0, nz * 2.0 + ny, 41, 4);
+          const maria = snoise(nx * 1.1, nz * 1.1 + ny * 0.8, 45);
+          const cr = snoise(nx * 5.5, nz * 5.5 + ny * 3.5, 49);
+          let v0 = 146 + n * 64 - (maria > 0.55 ? (maria - 0.55) * 140 : 0);
+          if (cr > 0.74) v0 -= 44; else if (cr > 0.68) v0 += 22;
+          r = v0; g = v0 * 1.01; b = v0 * 1.04; h = v0;
+        } else if (id === 'mars') {
+          const n = fbm(nx * 2.0, nz * 2.0 + ny, 55, 4);
+          const pole = Math.abs(lat) > 0.86;
+          if (pole) { r = 242; g = 234; b = 228; h = 165; }
+          else { r = 175 + n * 68; g = 74 + n * 48; b = 42 + n * 28; h = 100 + n * 110; }
+        } else if (id === 'jupiter') {
+          const tb = fbm(nx * 2.4, nz * 4.5 + ny, 66, 4);
+          const s1 = Math.sin(lat * 16 + tb * 2.2) * 0.5 + 0.5;
+          const s2 = Math.cos(lat * 9 - tb * 1.4) * 0.5 + 0.5;
+          r = 172 + s1 * 68 + s2 * 14; g = 124 + s1 * 62 + s2 * 20; b = 88 + s1 * 44; h = 120 + s1 * 35;
+          // Great Red Spot
+          const du = ((u - 0.35 + 1) % 1);
+          const dx = (du > 0.5 ? du - 1 : du) / 0.085, dy = (lat - 0.22) / 0.14;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < 1) {
+            const k = 1 - d2;
+            r = r * (1 - k) + 218 * k; g = g * (1 - k) + 76 * k; b = b * (1 - k) + 50 * k;
+          }
+        } else if (id === 'saturn') {
+          const tb = fbm(nx * 1.8, nz * 4.5 + ny * 0.6, 77, 3);
+          const s1 = Math.sin(lat * 18 + tb * 1.2) * 0.5 + 0.5;
+          r = 204 + s1 * 38; g = 180 + s1 * 40; b = 124 + s1 * 42; h = 125 + s1 * 20;
+        } else if (id === 'uranus') {
+          const s1 = Math.sin(lat * 10 + fbm(nx, nz, 88, 3)) * 0.5 + 0.5;
+          r = 118 + s1 * 42; g = 216 + s1 * 28; b = 232 + s1 * 20; h = 128;
+        } else if (id === 'neptune') {
+          const tb = fbm(nx * 2.2, nz * 3.8 + ny, 99, 4);
+          const st = Math.sin(lat * 14 + tb * 2.4) * 0.5 + 0.5;
+          r = 24 + st * 34; g = 74 + st * 66; b = 194 + st * 55;
+          if (tb > 0.69 && Math.abs(lat) < 0.55) {
+            const w = Math.min(0.75, (tb - 0.69) * 3.2);
+            r = r * (1 - w) + 225 * w; g = g * (1 - w) + 240 * w; b = b * (1 - w) + 255 * w;
+          }
+          h = 128 + st * 22;
+        } else if (id === 'pluto') {
+          const n = fbm(nx * 1.9, nz * 1.9 + ny, 111, 4);
+          r = 172 + n * 52; g = 148 + n * 48; b = 138 + n * 44; h = 110 + n * 95;
+          // Bright heart-shaped Tombaugh Regio
+          const du = ((u - 0.25 + 1) % 1);
+          const hx = (du > 0.5 ? du - 1 : du) * 9.5, hy = (lat + 0.05) * 4.5;
+          if (hx * hx + Math.pow(hy - Math.sqrt(Math.abs(hx)) * 0.35, 2) < 1.15) {
+            r = 234; g = 238; b = 246; h = 175;
+          }
+        }
+
+        dd[idx] = Math.min(255, Math.max(0, r));
+        dd[idx + 1] = Math.min(255, Math.max(0, g));
+        dd[idx + 2] = Math.min(255, Math.max(0, b));
+        dd[idx + 3] = 255;
+
+        const bv = Math.min(255, Math.max(0, h));
+        bd[idx] = bd[idx + 1] = bd[idx + 2] = bv; bd[idx + 3] = 255;
+      }
+    }
+    dg.putImageData(di, 0, 0);
+    bg.putImageData(bi, 0, 0);
+    const map = new THREE.CanvasTexture(diffC);
+    const bumpMap = new THREE.CanvasTexture(bumpC);
+    return { map, bumpMap };
+  }
+
+  function makeCloudTexture() {
+    const W = 512, H = 256;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), img = g.createImageData(W, H), d = img.data;
+    for (let y = 0; y < H; y++) {
+      const lat = (y / H - 0.5) * 2;
+      for (let x = 0; x < W; x++) {
+        const ang = (x / W) * Math.PI * 2;
+        const n = fbm(Math.cos(ang) * 2.5 + 7, Math.sin(ang) * 2.5 + lat * 2.8 + 7, 130, 4);
+        const a = n > 0.52 ? Math.min(235, (n - 0.52) * 650) : 0;
+        const idx = (y * W + x) * 4;
+        d[idx] = 248; d[idx + 1] = 252; d[idx + 2] = 255; d[idx + 3] = a;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return new THREE.CanvasTexture(c);
+  }
+
+  function makeRingTexture(kind) {
+    const W = 512, H = 32;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    for (let x = 0; x < W; x++) {
+      const t = x / W;
+      let col, alpha;
+      if (kind === 'saturn') {
+        const fine = Math.sin(t * 95) * 0.12 + 0.88;
+        if (t < 0.14) alpha = t * 2.2;
+        else if (t > 0.58 && t < 0.66) alpha = 0.08; // Cassini division!
+        else if (t > 0.95) alpha = (1 - t) * 14;
+        else alpha = (0.45 + 0.42 * Math.sin(t * 14)) * fine;
+        col = t < 0.58 ? `rgba(246, 228, 192, ${alpha})` : `rgba(224, 200, 162, ${alpha * 0.88})`;
+      } else {
+        alpha = (Math.sin(t * 50) > 0.45 && t > 0.15 && t < 0.92) ? 0.48 : 0.06;
+        col = `rgba(165, 244, 255, ${alpha})`;
+      }
+      g.fillStyle = col;
+      g.fillRect(x, 0, 1, H);
+    }
+    return new THREE.CanvasTexture(c);
+  }
+
+  function makeGlowSpriteTexture(innerColor, outerColor) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(128, 128, 4, 128, 128, 128);
+    gr.addColorStop(0, innerColor);
+    gr.addColorStop(0.32, outerColor);
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 256, 256);
+    return new THREE.CanvasTexture(c);
+  }
+
+  // Fresnel Atmospheric Rim Glow GLSL ShaderMaterial
+  function makeAtmosphereMesh(radius, hexColor, intensity = 0.85) {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(hexColor) },
+        uIntensity: { value: intensity }
+      },
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vViewPos;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mv.xyz;
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uColor;
+        uniform float uIntensity;
+        varying vec3 vNormal;
+        varying vec3 vViewPos;
+        void main() {
+          float rim = 1.0 - max(dot(normalize(vNormal), normalize(vViewPos)), 0.0);
+          float glow = pow(rim, 2.8) * uIntensity;
+          gl_FragColor = vec4(uColor, glow);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.FrontSide
+    });
+    return new THREE.Mesh(new THREE.SphereGeometry(radius * 1.11, 40, 40), mat);
+  }
+
+  // Initialize Three.js Scene, Camera & Renderer
+  const webglCanvas = document.getElementById('webglCanvas');
+  const renderer = new THREE.WebGLRenderer({ canvas: webglCanvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color('#02040d');
+
+  const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 1600);
+
+  // Lighting from the Sun + subtle cosmic fill light
+  const sunLight = new THREE.PointLight(0xfff5dc, 2.8, 450, 0.55);
+  scene.add(sunLight);
+  scene.add(new THREE.AmbientLight(0x2c426e, 0.58));
+  const rimBackLight = new THREE.HemisphereLight(0x66aaff, 0x0c1428, 0.25);
+  scene.add(rimBackLight);
+
+  // Multi-Layer Deep Space Starfield
+  function buildStarfield() {
+    const count = 3600;
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    const palette = [new THREE.Color('#ffffff'), new THREE.Color('#b6e0ff'), new THREE.Color('#ffe5bd'), new THREE.Color('#d2c2ff')];
+    for (let i = 0; i < count; i++) {
+      const r = 180 + Math.random() * 520;
+      const th = Math.random() * Math.PI * 2;
+      const ph = Math.acos(2 * Math.random() - 1);
+      pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+      pos[i * 3 + 1] = r * Math.cos(ph);
+      pos[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+      const c = palette[Math.floor(Math.random() * palette.length)];
+      col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    const mat = new THREE.PointsMaterial({ size: 1.55, vertexColors: true, transparent: true, opacity: 0.92, sizeAttenuation: true });
+    return new THREE.Points(geo, mat);
+  }
+  const starPoints = buildStarfield();
+  scene.add(starPoints);
+
+  // Nebula Dust Billboards
+  const nebulaConfigs = [
+    { pos: [-160, 45, -220], scale: 260, c1: 'rgba(56,140,255,0.22)', c2: 'rgba(56,140,255,0.06)' },
+    { pos: [190, -55, -180], scale: 290, c1: 'rgba(150,90,255,0.2)', c2: 'rgba(150,90,255,0.05)' },
+    { pos: [40, 120, 210], scale: 250, c1: 'rgba(40,220,210,0.16)', c2: 'rgba(40,220,210,0.04)' }
+  ];
+  nebulaConfigs.forEach(nb => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: makeGlowSpriteTexture(nb.c1, nb.c2),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    sp.position.set(...nb.pos);
+    sp.scale.set(nb.scale, nb.scale, 1);
+    scene.add(sp);
+  });
+
+  // Blazing 3D Sun + Corona Bloom Layers
+  const sunTex = makePlanetTextures('sun').map;
+  const sunMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(5.6, 48, 48),
+    new THREE.MeshBasicMaterial({ map: sunTex })
+  );
+  scene.add(sunMesh);
+
+  const sunHalo1 = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeGlowSpriteTexture('rgba(255, 248, 210, 0.95)', 'rgba(255, 165, 35, 0.42)'),
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  sunHalo1.scale.set(25, 25, 1);
+  scene.add(sunHalo1);
+
+  const sunHalo2 = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeGlowSpriteTexture('rgba(255, 185, 65, 0.45)', 'rgba(255, 95, 20, 0.14)'),
+    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  sunHalo2.scale.set(48, 48, 1);
+  scene.add(sunHalo2);
+
+  // Build All 10 Orbiting & Spinning Celestial Bodies + Visible Orbit Paths
+  const bodyNodes = {};
+  const clickableMeshes = [];
+
+  function makeOrbitLine(radius, color = 0x5ce1ff, opacity = 0.24) {
+    const pts = [];
+    const segs = 140;
+    for (let i = 0; i <= segs; i++) {
+      const a = (i / segs) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
+    }
+    const geo = new THREE.BufferGeometry().setFromPoints(pts);
+    const mat = new THREE.LineBasicMaterial({ color, transparent: true, opacity });
+    return new THREE.Line(geo, mat);
+  }
+
+  BODIES.forEach((b, idx) => {
+    const tex = makePlanetTextures(b.id);
+    const holder = new THREE.Group(); // moves along orbit
+    const tiltGroup = new THREE.Group();
+    tiltGroup.rotation.z = b.tilt || 0;
+    holder.add(tiltGroup);
+
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex.map,
+      bumpMap: tex.bumpMap,
+      bumpScale: b.id === 'moon' || b.id === 'mercury' || b.id === 'mars' ? 0.11 : 0.03,
+      roughness: b.id === 'earth' ? 0.55 : 0.78,
+      metalness: 0.06
+    });
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(b.radius, 48, 48), mat);
+    mesh.userData.bodyId = b.id;
+    tiltGroup.add(mesh);
+    clickableMeshes.push(mesh);
+
+    // Invisible slightly larger hit sphere for effortless clicking/tapping
+    const hitSphere = new THREE.Mesh(
+      new THREE.SphereGeometry(Math.max(b.radius * 1.45, 1.45), 16, 16),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    hitSphere.userData.bodyId = b.id;
+    holder.add(hitSphere);
+    clickableMeshes.push(hitSphere);
+
+    // Earth cloud layer
+    let cloudMesh = null;
+    if (b.id === 'earth') {
+      cloudMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(b.radius * 1.022, 40, 40),
+        new THREE.MeshStandardMaterial({ map: makeCloudTexture(), transparent: true, opacity: 0.85, roughness: 0.9 })
+      );
+      tiltGroup.add(cloudMesh);
+    }
+
+    // Atmospheric Fresnel Glow Rim
+    const atmo = makeAtmosphereMesh(b.radius, b.rimColor, b.id === 'earth' || b.id === 'venus' || b.id === 'neptune' ? 0.95 : 0.52);
+    tiltGroup.add(atmo);
+
+    // 3D Planetary Rings (Saturn & Uranus)
+    if (b.hasRings) {
+      const inner = b.radius * (b.hasRings === 'saturn' ? 1.32 : 1.35);
+      const outer = b.radius * (b.hasRings === 'saturn' ? 2.38 : 1.9);
+      const rGeo = new THREE.RingGeometry(inner, outer, 96);
+      // Remap radial UVs so our 1D ring texture wraps concentrically!
+      const posAttr = rGeo.attributes.position;
+      const uvAttr = rGeo.attributes.uv;
+      for (let i = 0; i < posAttr.count; i++) {
+        const vx = posAttr.getX(i), vy = posAttr.getY(i);
+        const rad = Math.hypot(vx, vy);
+        const u = (rad - inner) / (outer - inner);
+        uvAttr.setXY(i, u, 0.5);
+      }
+      const rMat = new THREE.MeshBasicMaterial({
+        map: makeRingTexture(b.hasRings),
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: b.hasRings === 'saturn' ? 0.94 : 0.72,
+        depthWrite: false
+      });
+      const ringMesh = new THREE.Mesh(rGeo, rMat);
+      ringMesh.rotation.x = Math.PI / 2;
+      tiltGroup.add(ringMesh);
+    }
+
+    // Orbit ring
+    const orbitLine = makeOrbitLine(b.orbitRadius, b.id === 'moon' ? 0x94a3b8 : 0x5ce1ff, b.id === 'moon' ? 0.34 : 0.22);
+
+    bodyNodes[b.id] = {
+      data: b,
+      holder,
+      tiltGroup,
+      mesh,
+      cloudMesh,
+      orbitLine,
+      angle: idx * 0.92 + 0.55 // spread nicely across the Solar System
+    };
+  });
+
+  // Attach bodies & orbit lines (Moon attaches to Earth's holder!)
+  BODIES.forEach(b => {
+    const node = bodyNodes[b.id];
+    if (b.parentId && bodyNodes[b.parentId]) {
+      bodyNodes[b.parentId].holder.add(node.orbitLine);
+      bodyNodes[b.parentId].holder.add(node.holder);
+    } else {
+      scene.add(node.orbitLine);
+      scene.add(node.holder);
+    }
+  });
+
+  // 3D Retro-Futuristic Rocket cruising near planets!
+  function build3DRocket() {
+    const g = new THREE.Group();
+    const hullMat = new THREE.MeshStandardMaterial({ color: 0xeef5ff, metalness: 0.55, roughness: 0.25 });
+    const accentMat = new THREE.MeshStandardMaterial({ color: 0xe5484d, metalness: 0.3, roughness: 0.35 });
+    const darkMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.35 });
+
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 1.15, 20), hullMat);
+    g.add(body);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.52, 20), accentMat);
+    nose.position.y = 0.83;
+    g.add(nose);
+    const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.22, 16), darkMat);
+    bell.position.y = -0.66;
+    g.add(bell);
+
+    for (let i = 0; i < 3; i++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.45, 0.34), accentMat);
+      const a = (i / 3) * Math.PI * 2;
+      fin.position.set(Math.cos(a) * 0.28, -0.38, Math.sin(a) * 0.28);
+      fin.rotation.y = -a + Math.PI / 2;
+      g.add(fin);
+    }
+
+    const flameMat = new THREE.MeshBasicMaterial({ color: 0x5ce1ff, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending });
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.85, 16), flameMat);
+    flame.rotation.x = Math.PI;
+    flame.position.y = -1.16;
+    g.add(flame);
+    g.userData.flame = flame;
+
+    return g;
+  }
+
+  const rocket3D = build3DRocket();
+  scene.add(rocket3D);
+
+  /* =========================================================================
+     6. CAMERA CONTROLLER (FREE 3D ORBIT + CLICK-TO-FOCUS + DRAMATIC APPROACH)
+     ========================================================================= */
+
+  const worldState = {
+    view: 'orbit', // 'orbit' | 'approach' | 'surface'
+    orbitsPlaying: true,
+    orbitSpeed: 1.0,
+    focusedId: null,
+    activeMissionId: 'earth',
+    approachT: 0,
+    approachDuration: 4.2,
+    time: 0
+  };
+
+  // Spherical camera rig around dynamic target
+  const camRig = {
+    yaw: 0.55,
+    pitch: 0.52,
+    dist: 108,
+    targetYaw: 0.55,
+    targetPitch: 0.52,
+    targetDist: 108,
+    lookAt: new THREE.Vector3(0, 0, 0),
+    desiredLookAt: new THREE.Vector3(0, 0, 0)
+  };
+
+  let isDragging = false, dragMoved = false, prevX = 0, prevY = 0;
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
+
+  webglCanvas.addEventListener('pointerdown', (e) => {
+    if (worldState.view !== 'orbit') return;
+    isDragging = true;
+    dragMoved = false;
+    prevX = e.clientX;
+    prevY = e.clientY;
+    webglCanvas.classList.add('dragging');
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (worldState.view !== 'orbit') return;
+    if (isDragging) {
+      const dx = e.clientX - prevX, dy = e.clientY - prevY;
+      if (Math.hypot(dx, dy) > 4) dragMoved = true;
+      camRig.targetYaw -= dx * 0.0055;
+      camRig.targetPitch = Math.max(-1.25, Math.min(1.42, camRig.targetPitch + dy * 0.0055));
+      prevX = e.clientX; prevY = e.clientY;
+    } else {
+      // Hover cursor check
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      webglCanvas.classList.toggle('hovering', hits.length > 0);
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (!isDragging) return;
+    isDragging = false;
+    webglCanvas.classList.remove('dragging');
+    if (!dragMoved && worldState.view === 'orbit') {
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(clickableMeshes, false);
+      if (hits.length > 0 && hits[0].object.userData.bodyId) {
+        focusPlanet(hits[0].object.userData.bodyId);
+      }
+    }
+  });
+
+  webglCanvas.addEventListener('wheel', (e) => {
+    if (worldState.view !== 'orbit') return;
+    e.preventDefault();
+    const minD = worldState.focusedId ? BODY_MAP[worldState.focusedId].radius * 2.8 + 1.2 : 18;
+    camRig.targetDist = Math.max(minD, Math.min(220, camRig.targetDist * (1 + Math.sign(e.deltaY) * 0.11)));
+  }, { passive: false });
+
+  function getBodyWorldPos(id, out = new THREE.Vector3()) {
+    bodyNodes[id].holder.getWorldPosition(out);
+    return out;
+  }
+
+  /* =========================================================================
+     7. HD REALISTIC CAT ASTRONAUT & ROCKET FOREGROUND OVERLAY (SURFACE MODE)
+     ========================================================================= */
+
+  const catCanvas = document.getElementById('catOverlayCanvas');
+  const cctx = catCanvas.getContext('2d');
+  let CW = window.innerWidth, CH = window.innerHeight;
+
+  function resizeAll() {
+    CW = window.innerWidth; CH = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(CW, CH);
+    camera.aspect = CW / CH;
+    camera.updateProjectionMatrix();
+    catCanvas.width = Math.floor(CW * dpr);
+    catCanvas.height = Math.floor(CH * dpr);
+    cctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeAll);
+  resizeAll();
+
+  const overlayState = {
+    emotion: 'idle',
+    emotionTimer: 0,
+    speaking: false,
+    fuelDisplay: 0,
+    fuelTarget: 0,
+    sparks: []
+  };
+
+  function spawnOverlaySparks(x, y, col = '#34f5a8', n = 22) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 50 + Math.random() * 140;
+      overlayState.sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, life: 0.75, max: 0.75, r: 2 + Math.random() * 3, col });
+    }
+  }
+
+  function rrect(c, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  function drawSurfaceHeroStage(dt) {
+    cctx.clearRect(0, 0, CW, CH);
+    overlayState.fuelDisplay += (overlayState.fuelTarget - overlayState.fuelDisplay) * Math.min(1, dt * 4.5);
+    if (overlayState.emotionTimer > 0) {
+      overlayState.emotionTimer -= dt;
+      if (overlayState.emotionTimer <= 0) overlayState.emotion = 'idle';
+    }
+
+    if (worldState.view !== 'surface') return;
+
+    const b = BODY_MAP[worldState.activeMissionId];
+    const isMob = CW < 960;
+    const t = worldState.time;
+    const groundY = isMob ? CH * 0.35 : CH * 0.76;
+
+    // Subtle alien ground glow & landing pad ellipse under cat + rocket
+    const padX = isMob ? CW * 0.5 : CW * 0.24;
+    const padW = isMob ? CW * 0.44 : CW * 0.23;
+    const padG = cctx.createRadialGradient(padX, groundY + 12, 10, padX, groundY + 12, padW);
+    padG.addColorStop(0, 'rgba(18, 28, 52, 0.76)');
+    padG.addColorStop(0.65, 'rgba(10, 18, 36, 0.38)');
+    padG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    cctx.fillStyle = padG;
+    cctx.beginPath();
+    cctx.ellipse(padX, groundY + 12, padW, isMob ? 36 : 58, 0, 0, Math.PI * 2);
+    cctx.fill();
+
+    // Sleek Landing Pad Rim
+    cctx.strokeStyle = b.rimColor;
+    cctx.globalAlpha = 0.42;
+    cctx.lineWidth = 2;
+    cctx.beginPath();
+    cctx.ellipse(padX, groundY + 10, padW * 0.76, isMob ? 20 : 32, 0, 0, Math.PI * 2);
+    cctx.stroke();
+    cctx.globalAlpha = 1;
+
+    // 1. Sleek Silver/White Rocket with Landing Gear & Live Fuel Core
+    const rScale = isMob ? 0.62 : 1.06;
+    const rx = isMob ? CW * 0.28 : CW * 0.145;
+    const ry = groundY - 82 * rScale;
+    draw2DRocket(rx, ry, rScale, overlayState.fuelDisplay, t);
+
+    // 2. Realistic Expressive Cat Astronaut with Clear Glass Visor & Breathing Float
+    const cScale = isMob ? 0.68 : 1.16;
+    const cx = isMob ? CW * 0.66 : CW * 0.315;
+    const cy = groundY - 52 * cScale + Math.sin(t * 2.1) * 3;
+    draw2DCatAstronaut(cx, cy, cScale, b.rimColor, t);
+
+    // Update & render sparks
+    for (let i = overlayState.sparks.length - 1; i >= 0; i--) {
+      const p = overlayState.sparks[i];
+      p.life -= dt;
+      if (p.life <= 0) { overlayState.sparks.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 120 * dt;
+      cctx.globalAlpha = p.life / p.max;
+      cctx.fillStyle = p.col;
+      cctx.beginPath(); cctx.arc(p.x, p.y, p.r * (p.life / p.max), 0, Math.PI * 2); cctx.fill();
+    }
+    cctx.globalAlpha = 1;
+  }
+
+  function draw2DRocket(x, y, s, fuel, t) {
+    cctx.save();
+    cctx.translate(x, y);
+    cctx.scale(s, s);
+
+    // Gentle idle pilot flame shimmer
+    const fl = 18 + Math.sin(t * 32) * 5;
+    const fg = cctx.createRadialGradient(0, 74, 2, 0, 74 + fl, fl * 1.4);
+    fg.addColorStop(0, 'rgba(200,250,255,0.85)');
+    fg.addColorStop(0.45, 'rgba(92,225,255,0.45)');
+    fg.addColorStop(1, 'rgba(0,0,0,0)');
+    cctx.fillStyle = fg;
+    cctx.beginPath(); cctx.arc(0, 78, fl * 1.1, 0, Math.PI * 2); cctx.fill();
+
+    // Landing gear legs
+    cctx.strokeStyle = '#9db0c9'; cctx.lineWidth = 4.5; cctx.lineCap = 'round';
+    [-1, 1].forEach(side => {
+      cctx.beginPath(); cctx.moveTo(side * 32, 46); cctx.lineTo(side * 60, 92); cctx.stroke();
+      cctx.fillStyle = '#d8e3f2';
+      cctx.beginPath(); cctx.ellipse(side * 60, 93, 11, 3.6, 0, 0, Math.PI * 2); cctx.fill();
+    });
+
+    // Swept chrome fins
+    [-1, 1].forEach(side => {
+      const fGr = cctx.createLinearGradient(side * 22, 14, side * 56, 74);
+      fGr.addColorStop(0, '#eef5ff'); fGr.addColorStop(1, '#505e78');
+      cctx.fillStyle = fGr;
+      cctx.beginPath();
+      cctx.moveTo(side * 28, 12); cctx.quadraticCurveTo(side * 56, 30, side * 54, 75);
+      cctx.lineTo(side * 26, 62); cctx.closePath(); cctx.fill();
+    });
+
+    // Nozzle
+    cctx.fillStyle = '#3c485e';
+    cctx.beginPath(); cctx.moveTo(-19, 58); cctx.lineTo(19, 58); cctx.lineTo(24, 74); cctx.lineTo(-24, 74); cctx.closePath(); cctx.fill();
+
+    // Pearl-white cylindrical hull
+    const hGr = cctx.createLinearGradient(-38, 0, 40, 0);
+    hGr.addColorStop(0, '#7888a1'); hGr.addColorStop(0.25, '#eef5ff'); hGr.addColorStop(0.45, '#ffffff');
+    hGr.addColorStop(0.75, '#b6c5dc'); hGr.addColorStop(1, '#4c5b75');
+    cctx.fillStyle = hGr;
+    cctx.beginPath();
+    cctx.moveTo(0, -110); cctx.bezierCurveTo(28, -80, 39, -28, 35, 38);
+    cctx.quadraticCurveTo(33, 61, 21, 63); cctx.lineTo(-21, 63);
+    cctx.quadraticCurveTo(-33, 61, -35, 38); cctx.bezierCurveTo(-39, -28, -28, -80, 0, -110);
+    cctx.closePath(); cctx.fill();
+
+    // Nose accent stripe
+    cctx.save(); cctx.clip();
+    cctx.fillStyle = '#e5484d'; cctx.fillRect(-44, -80, 88, 11);
+    cctx.fillStyle = '#ffbe4d'; cctx.fillRect(-44, -68, 88, 4);
+    cctx.restore();
+
+    // Spire antenna
+    cctx.strokeStyle = '#dbe7f7'; cctx.lineWidth = 2.5;
+    cctx.beginPath(); cctx.moveTo(0, -108); cctx.lineTo(0, -130); cctx.stroke();
+    cctx.fillStyle = '#5ce1ff'; cctx.beginPath(); cctx.arc(0, -131, 3.6, 0, Math.PI * 2); cctx.fill();
+
+    // Porthole
+    cctx.fillStyle = '#62748f'; cctx.beginPath(); cctx.arc(0, -44, 16, 0, Math.PI * 2); cctx.fill();
+    const pGr = cctx.createRadialGradient(-4, -48, 2, 0, -44, 13);
+    pGr.addColorStop(0, '#d0f8ff'); pGr.addColorStop(0.5, '#2596e8'); pGr.addColorStop(1, '#092247');
+    cctx.fillStyle = pGr; cctx.beginPath(); cctx.arc(0, -44, 12.5, 0, Math.PI * 2); cctx.fill();
+
+    // Glowing Fuel Core Chamber
+    cctx.fillStyle = '#0f192e'; cctx.strokeStyle = '#7589a8'; cctx.lineWidth = 2;
+    rrect(cctx, -11, -14, 22, 40, 7); cctx.fill(); cctx.stroke();
+    const f = Math.max(0, Math.min(1, fuel));
+    if (f > 0.01) {
+      const fh = 36 * f;
+      const fg2 = cctx.createLinearGradient(0, 26, 0, -14);
+      fg2.addColorStop(0, '#00b8ff'); fg2.addColorStop(1, '#34f5a8');
+      cctx.fillStyle = fg2;
+      rrect(cctx, -9, 24 - fh, 18, fh, 5); cctx.fill();
+    }
+    cctx.restore();
+  }
+
+  function draw2DCatAstronaut(x, y, s, rimColor, t) {
+    const breath = Math.sin(t * 2.5) * 1.4;
+    const blink = (t % 4.2) > 4.05;
+    const em = overlayState.emotion;
+
+    cctx.save();
+    cctx.translate(x, y);
+    cctx.scale(s, s);
+
+    // Shadow
+    cctx.fillStyle = 'rgba(0,0,0,0.4)';
+    cctx.beginPath(); cctx.ellipse(0, 62, 34, 9, 0, 0, Math.PI * 2); cctx.fill();
+
+    // Tail sleeve
+    cctx.save(); cctx.translate(-15, 28); cctx.rotate(Math.sin(t * 2.2) * 0.2);
+    cctx.strokeStyle = '#d4e2f4'; cctx.lineWidth = 9; cctx.lineCap = 'round';
+    cctx.beginPath(); cctx.moveTo(0, 0); cctx.bezierCurveTo(-24, 4, -34, -14, -24, -28); cctx.stroke();
+    cctx.restore();
+
+    // Backpack + speaking radio antenna
+    cctx.fillStyle = '#9aaac2'; rrect(cctx, -31, -8 + breath * 0.4, 22, 39, 7); cctx.fill();
+    cctx.strokeStyle = '#c4d3e8'; cctx.lineWidth = 2.4;
+    cctx.beginPath(); cctx.moveTo(-24, -8); cctx.lineTo(-28, -46); cctx.stroke();
+    cctx.fillStyle = overlayState.speaking ? '#5ce1ff' : '#34f5a8';
+    cctx.beginPath(); cctx.arc(-28, -48, 3.8, 0, Math.PI * 2); cctx.fill();
+    if (overlayState.speaking) {
+      for (let w = 0; w < 3; w++) {
+        const p = (t * 2 + w * 0.33) % 1;
+        cctx.strokeStyle = `rgba(92,225,255,${(1 - p) * 0.85})`; cctx.lineWidth = 2;
+        cctx.beginPath(); cctx.arc(-28, -48, 7 + p * 34, -Math.PI * 0.9, Math.PI * 0.25); cctx.stroke();
+      }
+    }
+
+    // Boots & legs
+    [-11, 11].forEach(lx => {
+      cctx.fillStyle = '#e5eefb'; rrect(cctx, lx - 9, 26, 18, 25, 7); cctx.fill();
+      cctx.fillStyle = '#475569'; cctx.fillRect(lx - 8, 36, 16, 4);
+      cctx.fillStyle = '#dbe5f4'; rrect(cctx, lx - 10, 47, 22, 13, 6); cctx.fill();
+      cctx.fillStyle = '#1e293b'; rrect(cctx, lx - 10, 56, 23, 5, 3); cctx.fill();
+    });
+
+    // Spacesuit torso
+    const tGr = cctx.createLinearGradient(-22, 0, 24, 0);
+    tGr.addColorStop(0, '#8c9eb8'); tGr.addColorStop(0.35, '#ffffff'); tGr.addColorStop(1, '#6a7c99');
+    cctx.fillStyle = tGr; rrect(cctx, -22, -6 + breath * 0.5, 44, 41, 16); cctx.fill();
+    cctx.fillStyle = '#293548'; rrect(cctx, -12, 2 + breath * 0.5, 24, 17, 5); cctx.fill();
+    for (let i = 0; i < 4; i++) {
+      const hb = overlayState.speaking ? 4 + Math.abs(Math.sin(t * 14 + i)) * 8 : 4 + (i % 2) * 3;
+      cctx.fillStyle = i === 0 ? '#34f5a8' : '#5ce1ff';
+      cctx.fillRect(-8 + i * 4.5, 14 - hb + breath * 0.5, 3, hb);
+    }
+
+    // Arms
+    cctx.save(); cctx.translate(-21, 4); cctx.rotate(0.28);
+    cctx.fillStyle = '#dce6f5'; rrect(cctx, -6, 0, 13, 25, 6); cctx.fill();
+    cctx.fillStyle = '#fff'; cctx.beginPath(); cctx.arc(0.5, 26, 6.5, 0, Math.PI * 2); cctx.fill();
+    cctx.restore();
+
+    cctx.save(); cctx.translate(21, 4); cctx.rotate(em === 'happy' ? -0.95 + Math.sin(t * 14) * 0.14 : -0.18 + Math.sin(t * 2) * 0.06);
+    cctx.fillStyle = '#eef4ff'; rrect(cctx, -6, 0, 13, 25, 6); cctx.fill();
+    cctx.fillStyle = '#fff'; cctx.beginPath(); cctx.arc(0.5, 26, 6.5, 0, Math.PI * 2); cctx.fill();
+    cctx.restore();
+
+    // Titanium collar
+    cctx.fillStyle = '#475569'; cctx.beginPath(); cctx.ellipse(0, -6 + breath * 0.4, 22, 6.2, 0, 0, Math.PI * 2); cctx.fill();
+    cctx.strokeStyle = '#5ce1ff'; cctx.lineWidth = 1.6;
+    cctx.beginPath(); cctx.ellipse(0, -6 + breath * 0.4, 20, 5, 0, 0, Math.PI * 2); cctx.stroke();
+
+    // Realistic ginger-tabby cat head inside clear helmet
+    cctx.save(); cctx.translate(0, -30 + breath * 0.4);
+    const hb = cctx.createRadialGradient(0, -2, 8, 0, 0, 31);
+    hb.addColorStop(0, 'rgba(18,34,66,0.4)'); hb.addColorStop(1, 'rgba(4,10,24,0.75)');
+    cctx.fillStyle = hb; cctx.beginPath(); cctx.arc(0, 0, 30, 0, Math.PI * 2); cctx.fill();
+
+    // Ears
+    [-1, 1].forEach(side => {
+      cctx.fillStyle = '#d17c3a';
+      cctx.beginPath(); cctx.moveTo(side * 8, -14); cctx.quadraticCurveTo(side * 19, -29, side * 21, -24); cctx.quadraticCurveTo(side * 22, -12, side * 16, -6); cctx.closePath(); cctx.fill();
+      cctx.fillStyle = '#f2b1a8';
+      cctx.beginPath(); cctx.moveTo(side * 11, -13); cctx.quadraticCurveTo(side * 17, -23, side * 18.5, -20); cctx.quadraticCurveTo(side * 19, -12, side * 15, -8); cctx.closePath(); cctx.fill();
+    });
+
+    // Fur head
+    const fGr = cctx.createRadialGradient(-4, -6, 3, 0, 2, 23);
+    fGr.addColorStop(0, '#f4b572'); fGr.addColorStop(0.55, '#d8823c'); fGr.addColorStop(1, '#944d1d');
+    cctx.fillStyle = fGr; cctx.beginPath(); cctx.ellipse(0, 1, 20.5, 18.5, 0, 0, Math.PI * 2); cctx.fill();
+    cctx.fillStyle = '#e79e58';
+    cctx.beginPath(); cctx.ellipse(-14, 5, 7, 5.5, 0.25, 0, Math.PI * 2); cctx.ellipse(14, 5, 7, 5.5, -0.25, 0, Math.PI * 2); cctx.fill();
+
+    // Forehead tabby M
+    cctx.strokeStyle = 'rgba(110,50,14,0.65)'; cctx.lineWidth = 2; cctx.lineCap = 'round';
+    cctx.beginPath(); cctx.moveTo(-6, -14); cctx.lineTo(-4, -9); cctx.moveTo(0, -16); cctx.lineTo(0, -8); cctx.moveTo(6, -14); cctx.lineTo(4, -9); cctx.stroke();
+
+    // Muzzle
+    cctx.fillStyle = '#fdf3e6'; cctx.beginPath(); cctx.ellipse(0, 8.5, 11.5, 8.5, 0, 0, Math.PI * 2); cctx.fill();
+
+    // Expressive emerald eyes
+    [-1, 1].forEach(side => {
+      const ex = side * 8.2, ey = -1.2;
+      if (blink) {
+        cctx.strokeStyle = '#47220d'; cctx.lineWidth = 2.2;
+        cctx.beginPath(); cctx.moveTo(ex - 4.5, ey); cctx.quadraticCurveTo(ex, ey + 2.5, ex + 4.5, ey); cctx.stroke();
+      } else if (em === 'happy') {
+        cctx.strokeStyle = '#3d1d0a'; cctx.lineWidth = 2.4;
+        cctx.beginPath(); cctx.moveTo(ex - 4.8, ey + 1.5); cctx.quadraticCurveTo(ex, ey - 4.2, ex + 4.8, ey + 1.5); cctx.stroke();
+      } else {
+        cctx.fillStyle = '#2d1609'; cctx.beginPath(); cctx.ellipse(ex, ey, 5.3, 4.6, 0, 0, Math.PI * 2); cctx.fill();
+        const ig = cctx.createRadialGradient(ex, ey + 1, 1, ex, ey, 4.5);
+        ig.addColorStop(0, '#9bf59b'); ig.addColorStop(0.55, '#43b86b'); ig.addColorStop(1, '#1c633b');
+        cctx.fillStyle = ig; cctx.beginPath(); cctx.ellipse(ex, ey, 4.6, 4.0, 0, 0, Math.PI * 2); cctx.fill();
+        cctx.fillStyle = '#0d0d12'; cctx.beginPath(); cctx.ellipse(ex + 0.3, ey, em === 'oops' ? 2.8 : 2.1, 3.2, 0, 0, Math.PI * 2); cctx.fill();
+        cctx.fillStyle = '#fff'; cctx.beginPath(); cctx.arc(ex - 1.5, ey - 1.5, 1.45, 0, Math.PI * 2); cctx.arc(ex + 1.6, ey + 1.2, 0.7, 0, Math.PI * 2); cctx.fill();
+      }
+    });
+
+    // Nose, mouth & whiskers
+    cctx.fillStyle = '#eb848e'; cctx.beginPath(); cctx.moveTo(-2.8, 4.2); cctx.lineTo(2.8, 4.2); cctx.lineTo(0, 7.2); cctx.closePath(); cctx.fill();
+    cctx.strokeStyle = '#6b3a24'; cctx.lineWidth = 1.4;
+    cctx.beginPath(); cctx.moveTo(0, 7.2); cctx.quadraticCurveTo(-2.8, 10.6, -5.2, 9.2); cctx.moveTo(0, 7.2); cctx.quadraticCurveTo(2.8, 10.6, 5.2, 9.2); cctx.stroke();
+    cctx.strokeStyle = 'rgba(255,250,244,0.8)'; cctx.lineWidth = 1.05;
+    [-1, 1].forEach(side => {
+      cctx.beginPath();
+      cctx.moveTo(side * 9, 6.5); cctx.lineTo(side * 22, 4.5);
+      cctx.moveTo(side * 9.5, 8.5); cctx.lineTo(side * 22.5, 8.8);
+      cctx.moveTo(side * 8.5, 10.5); cctx.lineTo(side * 20, 12.8);
+      cctx.stroke();
+    });
+
+    // Clear Glass Helmet Visor + Planet Rim Reflection
+    const vGr = cctx.createRadialGradient(-10, -12, 4, 0, 0, 31);
+    vGr.addColorStop(0, 'rgba(255,255,255,0.24)'); vGr.addColorStop(0.55, 'rgba(130,220,255,0.08)'); vGr.addColorStop(1, 'rgba(210,245,255,0.56)');
+    cctx.fillStyle = vGr; cctx.beginPath(); cctx.arc(0, 0, 30.5, 0, Math.PI * 2); cctx.fill();
+    cctx.strokeStyle = rimColor; cctx.globalAlpha = 0.72; cctx.lineWidth = 2.4;
+    cctx.beginPath(); cctx.arc(0, 0, 30.2, 0, Math.PI * 2); cctx.stroke(); cctx.globalAlpha = 1;
+    cctx.strokeStyle = 'rgba(255,255,255,0.72)'; cctx.lineWidth = 3.2; cctx.lineCap = 'round';
+    cctx.beginPath(); cctx.arc(0, 0, 25, -Math.PI * 0.78, -Math.PI * 0.45); cctx.stroke();
+
+    cctx.restore();
+    cctx.restore();
+  }
+
+  /* =========================================================================
+     8. 3D PROJECTED PLANET LABELS & INTERACTIVE ORBIT INSPECTOR
+     ========================================================================= */
+
+  const $ = id => document.getElementById(id);
+  const labelsLayer = $('labelsLayer');
+  const labelEls = {};
+
+  function initPlanetLabelsAndPills() {
+    labelsLayer.innerHTML = '';
+    const pills = $('planetPills');
+    pills.innerHTML = '';
+
+    BODIES.forEach(b => {
+      // 3D floating label
+      const el = document.createElement('button');
+      el.className = 'planet-label-3d';
+      el.addEventListener('click', (e) => { e.stopPropagation(); focusPlanet(b.id); });
+      labelsLayer.appendChild(el);
+      labelEls[b.id] = el;
+
+      // Bottom quick-select pill
+      const pill = document.createElement('button');
+      pill.className = 'planet-pill';
+      pill.dataset.id = b.id;
+      pill.innerHTML = `<span class="planet-dot" style="background:${b.dotColor}; box-shadow:0 0 8px ${b.dotColor};"></span>${b.nameRu} · ${b.nameEn}`;
+      pill.addEventListener('click', () => focusPlanet(b.id));
+      pills.appendChild(pill);
+    });
+    refreshHUDStats();
+  }
+
+  function refreshHUDStats() {
+    const totalStars = Object.values(save.stars).reduce((a, b) => a + b, 0);
+    $('statStars').textContent = `${totalStars} / ${BODIES.length * 3}`;
+    $('statMastered').textContent = `${save.mastered.length} / ${SENTENCES.length}`;
+    $('btnMute').textContent = save.soundOn ? '🔊' : '🔇';
+
+    BODIES.forEach(b => {
+      const st = save.stars[b.id] || 0;
+      const starTxt = st > 0 ? ` <span class="star-mini">${'★'.repeat(st)}</span>` : '';
+      labelEls[b.id].innerHTML = `${b.nameRu} / ${b.nameEn}${starTxt}`;
+    });
+  }
+
+  function focusPlanet(id) {
+    Sound.click();
+    worldState.focusedId = id;
+    const b = BODY_MAP[id];
+
+    // Highlight selected orbit path
+    BODIES.forEach(item => {
+      const line = bodyNodes[item.id].orbitLine;
+      line.material.opacity = item.id === id ? 0.78 : (item.id === 'moon' ? 0.3 : 0.18);
+      line.material.color.set(item.id === id ? item.rimColor : (item.id === 'moon' ? 0x94a3b8 : 0x5ce1ff));
+      labelEls[item.id].classList.toggle('focused', item.id === id);
+    });
+    document.querySelectorAll('.planet-pill').forEach(p => p.classList.toggle('active', p.dataset.id === id));
+
+    // Smooth camera zoom onto clicked celestial body
+    camRig.targetDist = Math.max(b.radius * (b.hasRings ? 5.2 : 4.2), 3.6);
+    camRig.targetPitch = 0.28;
+
+    // Populate bilingual Planet Inspector Card
+    $('inspTag').textContent = b.id === 'moon' ? 'SATELLITE INSPECTOR · СПУТНИК' : b.id === 'pluto' ? 'DWARF PLANET · КАРЛИКОВАЯ ПЛАНЕТА' : 'PLANET INSPECTOR · ПЛАНЕТА';
+    $('inspName').textContent = `${b.nameRu} / ${b.nameEn}`;
+    $('inspSubtitle').textContent = `${b.titleEn} — ${b.titleRu}`;
+
+    $('inspFacts').innerHTML = b.facts.map(f => `
+      <div class="fact-row">
+        <div class="fk">${f.k}</div>
+        <div class="fv-ru">${f.ru}</div>
+        <div class="fv-en">${f.en}</div>
+      </div>
+    `).join('');
+
+    $('inspTopic').textContent = `${b.topic} (${b.tasks.length} заданий)`;
+    const st = save.stars[b.id] || 0;
+    $('inspStars').innerHTML = [1, 2, 3].map(i => `<span class="${i <= st ? 'lit' : ''}">★</span>`).join(' ');
+
+    $('btnPronouncePlanet').onclick = () => Sound.speak(`${b.nameEn}. ${b.titleEn}. ${b.speechFact}`, 0.94);
+    $('btnPronouncePlanetSlow').onclick = () => Sound.speak(`${b.nameEn}. ${b.titleEn}. ${b.speechFact}`, 0.74);
+    $('btnFlyPractice').onclick = () => startApproachToPlanet(b.id);
+
+    $('inspectorCard').classList.add('open');
+  }
+
+  function resetSolarOverview() {
+    Sound.click();
+    worldState.focusedId = null;
+    camRig.targetDist = 108;
+    camRig.targetPitch = 0.52;
+    camRig.desiredLookAt.set(0, 0, 0);
+    $('inspectorCard').classList.remove('open');
+    BODIES.forEach(item => {
+      const line = bodyNodes[item.id].orbitLine;
+      line.material.opacity = item.id === 'moon' ? 0.34 : 0.22;
+      line.material.color.set(item.id === 'moon' ? 0x94a3b8 : 0x5ce1ff);
+      labelEls[item.id].classList.remove('focused');
+    });
+    document.querySelectorAll('.planet-pill').forEach(p => p.classList.remove('active'));
+  }
+
+  function enterOrbitView() {
+    worldState.view = 'orbit';
+    $('practiceStage').classList.remove('active');
+    $('approachOverlay').classList.remove('active');
+    $('orbitDock').classList.remove('hidden');
+    $('hudFuelWrap').classList.remove('active');
+    $('hudOrbitStats').style.display = 'flex';
+    $('hudSubLine').textContent = '3D Interactive Solar System · Lesson #12 (05.12.2026)';
+    labelsLayer.style.display = 'block';
+    if (worldState.focusedId) focusPlanet(worldState.focusedId);
+  }
+
+  /* =========================================================================
+     9. DRAMATIC ORBITAL APPROACH & LESSON #12 GAMEPLAY ENGINE
+     ========================================================================= */
+
+  let taskIdx = 0, taskResolved = false, taskMistake = false, missionMistakes = 0;
+  let builderWords = [], builderPicked = [];
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function startApproachToPlanet(id) {
+    Sound.click();
+    Sound.thruster(2.2);
+    worldState.activeMissionId = id;
+    worldState.focusedId = id;
+    worldState.view = 'approach';
+    worldState.approachT = 0;
+
+    const b = BODY_MAP[id];
+    $('inspectorCard').classList.remove('open');
+    $('orbitDock').classList.add('hidden');
+    $('practiceStage').classList.remove('active');
+    labelsLayer.style.display = 'none';
+
+    $('approachTitle').textContent = `🚀 Летим на ${b.nameRu} (${b.nameEn}) — ${b.topic}`;
+    $('approachDesc').textContent = `${b.titleRu} · ${b.titleEn}`;
+    $('approachOverlay').classList.add('active');
+  }
+
+  function startSurfaceMission() {
+    const b = BODY_MAP[worldState.activeMissionId];
+    worldState.view = 'surface';
+    taskIdx = 0;
+    missionMistakes = 0;
+    overlayState.fuelDisplay = 0;
+    overlayState.fuelTarget = 0;
+    overlayState.emotion = 'idle';
+
+    $('approachOverlay').classList.remove('active');
+    $('practiceStage').classList.add('active');
+    $('hudOrbitStats').style.display = 'none';
+    $('hudFuelWrap').classList.add('active');
+    $('hudSubLine').textContent = `${b.nameRu} (${b.nameEn}) · ${b.topic}`;
+    updateFuelBar(0);
+    renderTask();
+  }
+
+  function updateFuelBar(ratio) {
+    overlayState.fuelTarget = ratio;
+    const pct = Math.round(ratio * 100);
+    $('hudFuelFill').style.width = `${pct}%`;
+    $('hudFuelPct').textContent = `${pct}%`;
+  }
+
+  function getTaskObj() {
+    const b = BODY_MAP[worldState.activeMissionId];
+    const raw = b.tasks[taskIdx];
+    if (raw.type === 'vocab') {
+      const w = NEW_WORDS[raw.wordIndex];
+      return {
+        isVocab: true, mode: 'quiz', en: w.en, ru: `${w.ru} (Новое слово)`,
+        distractors: w.distractors,
+        hint: `Новое слово: ${w.en} ${w.ipa} = «${w.ru}». Пример: "${w.example}".`,
+        vocabTip: `${w.en} ${w.ipa} — ${w.ru}`
+      };
+    }
+    const s = SMAP[raw.sid];
+    return {
+      isVocab: false, sid: s.id, mode: raw.mode,
+      en: s.en, ru: s.ru, distractors: s.distractors, ruDistractors: s.ruDistractors,
+      hint: s.hint, vocabTip: s.vocabTip || null
+    };
+  }
+
+  function renderTask() {
+    const b = BODY_MAP[worldState.activeMissionId];
+    const t = getTaskObj();
+    taskResolved = false;
+    taskMistake = false;
+
+    $('taskProgress').textContent = `Задание ${taskIdx + 1} / ${b.tasks.length}`;
+    $('feedbackPanel').className = 'feedback-panel';
+    $('fbHint').style.display = 'none';
+    $('btnNextTask').style.display = 'none';
+
+    const chip = $('taskModeChip');
+    chip.className = 'mode-chip';
+    if (t.mode === 'builder') { chip.classList.add('builder'); chip.textContent = '🧩 Word Builder · Собери фразу'; }
+    else if (t.mode === 'audio') { chip.classList.add('audio'); chip.textContent = '🎧 Listen & Translate · Аудирование'; }
+    else { chip.textContent = t.isVocab ? '✨ New Word · Новое слово' : '🎯 Choice Quiz · Перевод'; }
+
+    $('vocabBadgeSlot').innerHTML = t.vocabTip
+      ? `<div style="display:inline-block; margin-top:4px; padding:4px 10px; border-radius:9px; background:rgba(52,245,168,0.14); border:1px solid rgba(52,245,168,0.35); font-size:12px; color:#a7f3d0;">💡 ${t.vocabTip}</div>`
+      : '';
+
+    const optList = $('optList');
+    const bBox = $('builderBox');
+    const aBar = $('audioBar');
+    optList.style.display = 'none';
+    optList.className = 'opt-list';
+    bBox.classList.remove('active');
+    aBar.classList.remove('active');
+
+    if (t.mode === 'quiz') {
+      $('promptSub').textContent = t.isVocab ? 'Выберите английское слово:' : 'Переведите на английский:';
+      $('promptMain').textContent = t.ru;
+      optList.style.display = 'grid';
+      if (t.isVocab) optList.classList.add('two-col');
+      buildOptions(shuffle([t.en, ...t.distractors]), t.en, t);
+
+    } else if (t.mode === 'audio') {
+      aBar.classList.add('active');
+      $('promptSub').textContent = 'Прослушайте фразу и выберите верный перевод:';
+      $('promptMain').innerHTML = '<span style="color:var(--cyan);">📡 Воспроизведение аудио...</span>';
+      $('btnListenTask').onclick = () => Sound.speak(t.en, 0.94);
+      $('btnListenTaskSlow').onclick = () => Sound.speak(t.en, 0.72);
+      $('btnShowTranscript').onclick = () => { $('promptMain').textContent = `💬 "${t.en}"`; };
+      optList.style.display = 'grid';
+      buildOptions(shuffle([t.ru, ...t.ruDistractors]), t.ru, t);
+      Sound.speak(t.en, 0.94);
+
+    } else if (t.mode === 'builder') {
+      $('promptSub').textContent = 'Соберите точную английскую фразу из слов:';
+      $('promptMain').textContent = t.ru;
+      bBox.classList.add('active');
+      const exact = t.en.split(' ');
+      builderWords = shuffle(exact.map((word, i) => ({ word, i, used: false })));
+      if (exact.length > 2 && builderWords.map(x => x.word).join(' ') === t.en) {
+        [builderWords[0], builderWords[1]] = [builderWords[1], builderWords[0]];
+      }
+      builderPicked = [];
+      renderBuilder();
+    }
+  }
+
+  function buildOptions(opts, correct, task) {
+    const list = $('optList');
+    list.innerHTML = '';
+    opts.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+      btn.innerHTML = `<span class="k">${idx + 1}</span><span>${opt}</span>`;
+      btn.addEventListener('click', () => {
+        if (taskResolved) return;
+        if (opt === correct) {
+          btn.classList.add('correct');
+          list.querySelectorAll('.opt-btn').forEach(x => x.disabled = true);
+          if (task.mode === 'audio') $('promptMain').textContent = task.en;
+          onCorrect(task);
+        } else {
+          btn.classList.add('wrong');
+          btn.disabled = true;
+          onWrong(task);
+        }
+      });
+      list.appendChild(btn);
+    });
+  }
+
+  function renderBuilder() {
+    const tray = $('builderTray'), bank = $('tileBank');
+    tray.className = 'builder-tray';
+    tray.innerHTML = builderPicked.length ? '' : '<span style="color:var(--dim); font-size:13px; font-style:italic;">Нажимайте на слова ниже...</span>';
+    builderPicked.forEach((item, pos) => {
+      const btn = document.createElement('button');
+      btn.className = 'tile placed';
+      btn.textContent = item.word;
+      btn.disabled = taskResolved;
+      btn.onclick = () => { if (taskResolved) return; Sound.click(); item.used = false; builderPicked.splice(pos, 1); renderBuilder(); };
+      tray.appendChild(btn);
+    });
+    bank.innerHTML = '';
+    builderWords.forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'tile' + (item.used ? ' used' : '');
+      btn.textContent = item.word;
+      btn.disabled = item.used || taskResolved;
+      btn.onclick = () => { if (taskResolved || item.used) return; Sound.click(); item.used = true; builderPicked.push(item); renderBuilder(); };
+      bank.appendChild(btn);
+    });
+    $('btnCheckBuilder').disabled = builderPicked.length !== builderWords.length || taskResolved;
+  }
+
+  function onCorrect(task) {
+    taskResolved = true;
+    const b = BODY_MAP[worldState.activeMissionId];
+    if (!taskMistake && task.sid && !save.mastered.includes(task.sid)) {
+      save.mastered.push(task.sid);
+      persistSave();
+    }
+
+    Sound.chime();
+    overlayState.emotion = 'happy';
+    overlayState.emotionTimer = 2.0;
+    spawnOverlaySparks(CW < 960 ? CW * 0.28 : CW * 0.145, CW < 960 ? CH * 0.24 : CH * 0.62, '#34f5a8', 24);
+    updateFuelBar((taskIdx + 1) / b.tasks.length);
+    setTimeout(() => Sound.speak(task.en, 0.94), 240);
+
+    const fb = $('feedbackPanel');
+    fb.className = 'feedback-panel show ok';
+    $('fbTitle').textContent = '✅ Верно! Топливо заряжается!';
+    $('fbSentence').textContent = `${task.en} — ${task.ru.replace(' (Новое слово)', '')}`;
+    $('fbHint').style.display = 'none';
+    $('btnFbListen').onclick = () => Sound.speak(task.en, 0.94);
+    $('btnFbSlow').onclick = () => Sound.speak(task.en, 0.72);
+
+    const next = $('btnNextTask');
+    next.style.display = 'inline-flex';
+    next.textContent = taskIdx + 1 >= b.tasks.length ? '🚀 Завершить миссию!' : 'Далее / Next →';
+  }
+
+  function onWrong(task) {
+    if (!taskMistake) { taskMistake = true; missionMistakes++; }
+    Sound.errorTone();
+    overlayState.emotion = 'oops';
+    overlayState.emotionTimer = 1.4;
+
+    const fb = $('feedbackPanel');
+    fb.className = 'feedback-panel show err';
+    $('fbTitle').textContent = '⚠️ Попробуй ещё раз!';
+    $('fbSentence').textContent = '';
+    $('fbHint').style.display = 'block';
+    $('fbHint').innerHTML = `<strong>Подсказка:</strong> ${task.hint}`;
+    $('btnFbListen').onclick = () => Sound.speak(task.en, 0.85);
+    $('btnFbSlow').onclick = () => Sound.speak(task.en, 0.70);
+  }
+
+  function nextOrFinish() {
+    if (!taskResolved) return;
+    Sound.click();
+    const b = BODY_MAP[worldState.activeMissionId];
+    taskIdx++;
+    if (taskIdx < b.tasks.length) {
+      renderTask();
+    } else {
+      const acc = Math.max(0, Math.round(((b.tasks.length - missionMistakes) / b.tasks.length) * 100));
+      const stars = missionMistakes === 0 ? 3 : missionMistakes <= 2 ? 2 : 1;
+      save.stars[b.id] = Math.max(save.stars[b.id] || 0, stars);
+      persistSave();
+      refreshHUDStats();
+      Sound.fanfare();
+
+      $('compStars').innerHTML = [1, 2, 3].map(i => `<span style="${i <= stars ? 'color:var(--amber); text-shadow:0 0 18px rgba(255,190,77,0.8);' : ''}">★</span>`).join(' ');
+      $('compTitle').textContent = `${b.nameRu} (${b.nameEn}) — пройдена!`;
+      $('compDesc').textContent = `Топливное ядро ракеты заряжено на 100%! Кот-астронавт готов к новому перелёту по Солнечной системе.`;
+      $('compAcc').textContent = `${acc}%`;
+      $('compTotalStars').textContent = Object.values(save.stars).reduce((x, y) => x + y, 0);
+      $('compMastered').textContent = `${save.mastered.length}/${SENTENCES.length}`;
+
+      const curIdx = BODIES.findIndex(x => x.id === b.id);
+      const nextBody = BODIES[(curIdx + 1) % BODIES.length];
+      $('btnCompNext').textContent = `🚀 Лететь на ${nextBody.nameRu} (${nextBody.nameEn}) →`;
+      $('btnCompNext').onclick = () => { $('modalComplete').classList.remove('open'); startApproachToPlanet(nextBody.id); };
+      $('btnCompReplay').onclick = () => { $('modalComplete').classList.remove('open'); startSurfaceMission(); };
+      $('btnCompOrbit').onclick = () => { $('modalComplete').classList.remove('open'); enterOrbitView(); };
+
+      $('modalComplete').classList.add('open');
+    }
+  }
+
+  /* =========================================================================
+     10. CHEAT SHEET MODAL ("Шпаргалка Урока №12")
+     ========================================================================= */
+
+  let cheatTab = 'rules';
+  function renderCheatModal() {
+    document.querySelectorAll('#modalCheat .tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === cheatTab));
+    const el = $('cheatContent');
+    if (cheatTab === 'rules') {
+      el.innerHTML = `
+        <div class="rules-grid">
+          <div class="rule-box">
+            <h4>1. I like / likes (Мне нравится)</h4>
+            <div class="rule-code">I / We / You / They + <strong>like</strong><br>He / She + <strong>likes</strong></div>
+            <div class="rule-txt">I like it · He likes it · She likes it · I really like this channel.</div>
+          </div>
+          <div class="rule-box">
+            <h4>2. I'd like / I would like (Я хотел бы)</h4>
+            <div class="rule-code"><strong>I'd like</strong> = I would like<br>I'd like + noun | I'd like + <strong>to</strong> + verb</div>
+            <div class="rule-txt">I'd like a cup of coffee / tea · I'd like to discuss it with you.</div>
+          </div>
+          <div class="rule-box">
+            <h4>3. I need / needs (Мне нужно)</h4>
+            <div class="rule-code">I / We / You / They + <strong>need</strong><br>He / She + <strong>needs</strong></div>
+            <div class="rule-txt">I need to call him / her / them · He needs it · She needs it.</div>
+          </div>
+          <div class="rule-box">
+            <h4>4. Правило 2 глаголов (verb + to + verb)</h4>
+            <div class="rule-code">want / need / try / I'd like + <strong>to</strong> + verb</div>
+            <div class="rule-txt">I want to train my memory · We need to pay for it · He <strong>tries</strong> to find more time for English.</div>
+          </div>
+        </div>
+        <h4 style="color:var(--emerald); font-size:14.5px;">✨ Новые слова (New Words)</h4>
+        <div class="vocab-row" id="cheatVocabRow"></div>
+      `;
+      const vr = $('cheatVocabRow');
+      NEW_WORDS.forEach(w => {
+        const d = document.createElement('div'); d.className = 'vocab-item';
+        d.innerHTML = `<div><div style="font-weight:800;">${w.en} <span style="font-size:11.5px; color:var(--dim);">${w.ipa}</span></div><div style="font-size:12.5px; color:#a7f3d0;">${w.ru}</div></div>`;
+        const b = document.createElement('button'); b.className = 'btn btn-icon btn-sm'; b.textContent = '🔊';
+        b.onclick = () => Sound.speak(w.en, 0.88);
+        d.appendChild(b); vr.appendChild(d);
+      });
+    } else {
+      el.innerHTML = '';
+      SENTENCES.forEach(s => {
+        const mastered = save.mastered.includes(s.id);
+        const row = document.createElement('div');
+        row.className = 'sent-item' + (mastered ? ' mastered' : '');
+        row.innerHTML = `
+          <div>
+            <div style="font-weight:700; font-size:14.5px;">#${s.id}. ${s.en} ${mastered ? '<span style="color:var(--emerald);">✓</span>' : ''}</div>
+            <div style="font-size:12.5px; color:var(--dim);">${s.ru}</div>
+          </div>
+        `;
+        const btns = document.createElement('div'); btns.style.cssText = 'display:flex; gap:6px;';
+        const b1 = document.createElement('button'); b1.className = 'btn btn-sm'; b1.textContent = '🔊'; b1.onclick = () => Sound.speak(s.en, 0.94);
+        const b2 = document.createElement('button'); b2.className = 'btn btn-sm'; b2.textContent = '🐢'; b2.onclick = () => Sound.speak(s.en, 0.72);
+        btns.append(b1, b2); row.appendChild(btns); el.appendChild(row);
+      });
+    }
+  }
+
+  /* =========================================================================
+     11. UI EVENT WIRING & KEYBOARD SHORTCUTS
+     ========================================================================= */
+
+  $('btnOrbitMap').onclick = () => { Sound.click(); enterOrbitView(); };
+  $('btnResetCam').onclick = resetSolarOverview;
+  $('btnCloseInspector').onclick = resetSolarOverview;
+
+  $('btnPlayPause').onclick = () => {
+    Sound.click();
+    worldState.orbitsPlaying = !worldState.orbitsPlaying;
+    $('btnPlayPause').textContent = worldState.orbitsPlaying ? '⏸ Пауза орбит' : '▶ Пуск орбит';
+  };
+
+  $('rngOrbitSpeed').oninput = (e) => {
+    worldState.orbitSpeed = parseFloat(e.target.value);
+    $('lblOrbitSpeed').textContent = `${worldState.orbitSpeed.toFixed(1)}×`;
+  };
+
+  $('btnSkipApproach').onclick = () => { Sound.click(); startSurfaceMission(); };
+  $('btnUndoTile').onclick = () => { if (!taskResolved && builderPicked.length) { Sound.click(); builderPicked.pop().used = false; renderBuilder(); } };
+  $('btnClearTiles').onclick = () => { if (!taskResolved && builderPicked.length) { Sound.click(); builderPicked.forEach(x => x.used = false); builderPicked = []; renderBuilder(); } };
+  $('btnCheckBuilder').onclick = () => {
+    if (taskResolved) return;
+    const t = getTaskObj();
+    if (builderPicked.map(x => x.word).join(' ') === t.en) {
+      $('builderTray').classList.add('correct');
+      onCorrect(t);
+      renderBuilder();
+      $('builderTray').classList.add('correct');
+    } else {
+      $('builderTray').classList.add('wrong');
+      onWrong(t);
+    }
+  };
+  $('btnNextTask').onclick = nextOrFinish;
+
+  $('btnCheatSheet').onclick = () => { Sound.click(); renderCheatModal(); $('modalCheat').classList.add('open'); };
+  $('btnCloseCheat').onclick = () => $('modalCheat').classList.remove('open');
+  $('modalCheat').addEventListener('click', e => { if (e.target === $('modalCheat')) $('modalCheat').classList.remove('open'); });
+  document.querySelectorAll('#modalCheat .tab-btn').forEach(b => {
+    b.onclick = () => { Sound.click(); cheatTab = b.dataset.tab; renderCheatModal(); };
+  });
+
+  $('btnMute').onclick = () => {
+    save.soundOn = !save.soundOn;
+    persistSave();
+    $('btnMute').textContent = save.soundOn ? '🔊' : '🔇';
+    if (!save.soundOn && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if ($('modalCheat').classList.contains('open')) { $('modalCheat').classList.remove('open'); return; }
+      if (worldState.view === 'approach') { startSurfaceMission(); return; }
+      if (worldState.view === 'orbit' && worldState.focusedId) { resetSolarOverview(); return; }
+    }
+    if ($('modalCheat').classList.contains('open') || $('modalComplete').classList.contains('open')) return;
+    if (worldState.view === 'approach' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); startSurfaceMission(); return; }
+    if (worldState.view !== 'surface') return;
+
+    if (['1', '2', '3', '4'].includes(e.key)) {
+      const b = $('optList').querySelectorAll('.opt-btn')[parseInt(e.key, 10) - 1];
+      if (b && !b.disabled) b.click();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (taskResolved) nextOrFinish();
+      else if ($('builderBox').classList.contains('active') && !$('btnCheckBuilder').disabled) $('btnCheckBuilder').click();
+    } else if (e.key.toLowerCase() === 'r') {
+      const t = getTaskObj();
+      if (taskResolved || t.mode === 'audio') Sound.speak(t.en, 0.94);
+    } else if (e.key === 'Backspace' && $('builderBox').classList.contains('active') && !taskResolved) {
+      e.preventDefault(); $('btnUndoTile').click();
+    }
+  });
+
+  /* =========================================================================
+     12. MAIN 60FPS 3D ANIMATION LOOP
+     ========================================================================= */
+
+  const tmpPos = new THREE.Vector3();
+  const projVec = new THREE.Vector3();
+  let lastT = performance.now();
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+    worldState.time += dt;
+
+    // 1. Spin Sun & Orbit/Spin All 10 Celestial Bodies
+    sunMesh.rotation.y += dt * 0.14;
+    const pulse = 1 + Math.sin(worldState.time * 2.4) * 0.035;
+    sunHalo1.scale.set(25 * pulse, 25 * pulse, 1);
+
+    const orbitMul = (worldState.view === 'orbit' && worldState.orbitsPlaying) ? worldState.orbitSpeed
+      : (worldState.view === 'orbit' ? 0 : 0.15);
+
+    BODIES.forEach(b => {
+      const node = bodyNodes[b.id];
+      node.angle += dt * b.orbitSpeed * orbitMul;
+      node.holder.position.set(
+        Math.cos(node.angle) * b.orbitRadius,
+        0,
+        Math.sin(node.angle) * b.orbitRadius
+      );
+      node.mesh.rotation.y += dt * b.spinSpeed;
+      if (node.cloudMesh) node.cloudMesh.rotation.y += dt * b.spinSpeed * 1.25;
+    });
+
+    // 2. Camera & 3D Rocket Positioning per Mode
+    if (worldState.view === 'orbit') {
+      if (worldState.focusedId) {
+        getBodyWorldPos(worldState.focusedId, camRig.desiredLookAt);
+      } else {
+        camRig.desiredLookAt.set(0, 0, 0);
+      }
+
+      const k = Math.min(1, dt * 5.2);
+      camRig.lookAt.lerp(camRig.desiredLookAt, k);
+      camRig.yaw += (camRig.targetYaw - camRig.yaw) * k;
+      camRig.pitch += (camRig.targetPitch - camRig.pitch) * k;
+      camRig.dist += (camRig.targetDist - camRig.dist) * k;
+
+      const cp = Math.cos(camRig.pitch);
+      camera.position.set(
+        camRig.lookAt.x + camRig.dist * cp * Math.cos(camRig.yaw),
+        camRig.lookAt.y + camRig.dist * Math.sin(camRig.pitch),
+        camRig.lookAt.z + camRig.dist * cp * Math.sin(camRig.yaw)
+      );
+      camera.lookAt(camRig.lookAt);
+
+      // Orbit the 3D Rocket around focused or active planet!
+      const anchorId = worldState.focusedId || worldState.activeMissionId || 'earth';
+      const ab = BODY_MAP[anchorId];
+      getBodyWorldPos(anchorId, tmpPos);
+      const ra = worldState.time * 1.1;
+      const rr = ab.radius * (ab.hasRings ? 2.6 : 1.75) + 0.6;
+      rocket3D.visible = true;
+      rocket3D.position.set(tmpPos.x + Math.cos(ra) * rr, tmpPos.y + Math.sin(ra * 1.5) * 0.6, tmpPos.z + Math.sin(ra) * rr);
+      rocket3D.rotation.set(0.3, -ra, Math.PI * 0.45);
+      rocket3D.scale.setScalar(Math.max(0.55, ab.radius * 0.28));
+      rocket3D.userData.flame.scale.y = 0.7 + Math.sin(worldState.time * 40) * 0.3;
+
+      // Project 3D Planet Labels cleanly to screen
+      BODIES.forEach(b => {
+        const el = labelEls[b.id];
+        getBodyWorldPos(b.id, projVec);
+        projVec.y += b.radius * 1.35 + 0.6;
+        projVec.project(camera);
+        if (projVec.z > 1) {
+          el.style.display = 'none';
+        } else {
+          el.style.display = 'flex';
+          el.style.left = `${(projVec.x * 0.5 + 0.5) * CW}px`;
+          el.style.top = `${(-projVec.y * 0.5 + 0.5) * CH}px`;
+        }
+      });
+
+    } else if (worldState.view === 'approach') {
+      worldState.approachT += dt;
+      const p = Math.min(1, worldState.approachT / worldState.approachDuration);
+      const ease = 1 - Math.pow(1 - p, 2.6);
+      const b = BODY_MAP[worldState.activeMissionId];
+      getBodyWorldPos(b.id, tmpPos);
+
+      // Dramatic orbital swoop: planet grows HUGE in viewport with atmospheric rim light!
+      const startDist = b.radius * 9.5 + 8;
+      const endDist = b.radius * 2.15 + 0.8;
+      const d = startDist + (endDist - startDist) * ease;
+      const ang = 0.6 + ease * 1.35;
+      camera.position.set(
+        tmpPos.x + Math.cos(ang) * d,
+        tmpPos.y + b.radius * (1.2 - ease * 0.85),
+        tmpPos.z + Math.sin(ang) * d
+      );
+      camera.lookAt(tmpPos);
+
+      // 3D Rocket streaking toward the planet
+      rocket3D.visible = true;
+      const rDist = d * (0.68 - ease * 0.25);
+      rocket3D.position.set(
+        tmpPos.x + Math.cos(ang - 0.14) * rDist,
+        tmpPos.y + b.radius * 0.35 * (1 - ease),
+        tmpPos.z + Math.sin(ang - 0.14) * rDist
+      );
+      rocket3D.lookAt(tmpPos);
+      rocket3D.rotateX(Math.PI / 2);
+      rocket3D.scale.setScalar(Math.max(0.42, b.radius * 0.22));
+      rocket3D.userData.flame.scale.y = 1.1 + Math.sin(worldState.time * 48) * 0.35;
+
+      const kmLeft = Math.max(0, Math.round((1 - ease) * 48000));
+      $('approachTelemetry').textContent = `TARGET: ${b.nameEn.toUpperCase()} · ALTITUDE: ${kmLeft.toLocaleString()} KM · THRUSTERS ACTIVE`;
+
+      if (p >= 1) startSurfaceMission();
+
+    } else if (worldState.view === 'surface') {
+      // Dramatic low-orbit horizon framing the huge spinning planet on the left/backdrop!
+      const b = BODY_MAP[worldState.activeMissionId];
+      getBodyWorldPos(b.id, tmpPos);
+      rocket3D.visible = false;
+      const d = b.radius * 2.55 + 0.9;
+      const a = 0.4 + worldState.time * 0.05;
+      camera.position.set(
+        tmpPos.x + Math.cos(a) * d,
+        tmpPos.y + b.radius * 0.38,
+        tmpPos.z + Math.sin(a) * d
+      );
+      // Offset lookAt slightly right so the giant glowing planet frames beautifully on the left behind the Cat Astronaut!
+      const look = tmpPos.clone();
+      look.x += Math.sin(a) * b.radius * 0.55;
+      look.z -= Math.cos(a) * b.radius * 0.55;
+      camera.lookAt(look);
+    }
+
+    renderer.render(scene, camera);
+    drawSurfaceHeroStage(dt);
+  }
+
+  // Boot!
+  initPlanetLabelsAndPills();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
