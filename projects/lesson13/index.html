@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>King Rescue: English Lesson #13</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD -->
+    <header id="hud" aria-label="Панель игры">
+      <div class="hud-left">
+        <div class="hud-pill hud-level" title="Текущий уровень">
+          <span class="hud-icon">👑</span>
+          <span id="hud-level-text">Уровень 1</span>
+        </div>
+        <div class="hud-pill hud-score" title="Очки">
+          <span class="hud-icon">⭐</span>
+          <span id="hud-score-text">0</span>
+        </div>
+      </div>
+
+      <div class="hud-center" title="Расстояние от Змеи до Короля">
+        <div class="snake-meter-header">
+          <span class="snake-label">🐍 До змеи</span>
+          <span id="hud-distance-text">Безопасно</span>
+        </div>
+        <div class="snake-bar-track">
+          <div id="hud-snake-bar" class="snake-bar-fill"></div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <button id="btn-sound" class="hud-btn icon-btn" type="button" aria-label="Включить или выключить звук" title="Звук">
+          🔊
+        </button>
+        <button id="btn-cheatsheet" class="hud-btn cheat-btn" type="button" title="Открыть шпаргалку Урока № 13">
+          <span class="btn-emoji">📖</span>
+          <span class="btn-text">Шпаргалка</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Game Canvas Area -->
+    <main id="stage-wrap">
+      <div id="canvas-frame">
+        <canvas id="game-canvas" width="540" height="804"></canvas>
+
+        <!-- Subtle floating banner for game alerts (shuffle, speed boost, spoken phrase) -->
+        <div id="toast-banner" class="toast-banner hidden" role="status" aria-live="polite"></div>
+
+        <!-- Start Overlay -->
+        <div id="start-overlay" class="overlay-screen">
+          <div class="royal-card start-card">
+            <div class="crown-badge">👑</div>
+            <p class="subtitle-tag">ENGLISH LESSON #13 • 10.12.2026</p>
+            <h1 class="game-title">King Rescue</h1>
+            <p class="game-desc">
+              Меняй соседние плитки, чтобы собрать <strong>3 в ряд</strong>.
+              Отвечай на вопросы по английскому — плитки взорвутся и расчистят Королю путь к выходу от гигантской Змеи!
+            </p>
+            <div class="mini-rules">
+              <div class="mini-rule"><span>🧩</span> 3+ плитки → Вопрос</div>
+              <div class="mini-rule"><span>✅</span> Верно → Взрыв + Озвучка</div>
+              <div class="mini-rule"><span>🐍</span> Ошибка → Змея ускоряется</div>
+            </div>
+            <div class="start-actions">
+              <button id="btn-start" class="btn-primary btn-gold" type="button">
+                ▶ НАЧАТЬ СПАСЕНИЕ
+              </button>
+              <button id="btn-start-cheatsheet" class="btn-secondary" type="button">
+                📖 Шпаргалка урока
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Question Modal -->
+  <div id="question-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="q-prompt">
+    <div class="royal-card modal-card question-card">
+      <div class="q-header">
+        <span id="q-category" class="q-badge">📚 Словарь</span>
+        <span id="q-streak" class="q-streak hidden">🔥 Серия ×2</span>
+        <span class="q-pause-tag">⏸ Змея ждёт</span>
+      </div>
+
+      <h2 id="q-prompt" class="q-prompt">Переведи на английский: «успех»</h2>
+
+      <div id="q-options" class="q-options">
+        <!-- 4 option buttons injected by JS -->
+      </div>
+
+      <div id="q-feedback" class="q-feedback hidden">
+        <div class="q-feedback-head">
+          <span id="q-feedback-title" class="q-feedback-title">❌ Неверно</span>
+          <button id="btn-q-speak" class="speak-pill" type="button" title="Прослушать произношение">
+            🔊 Озвучить
+          </button>
+        </div>
+        <p id="q-explanation" class="q-explanation"></p>
+        <button id="btn-q-continue" class="btn-primary btn-red" type="button">
+          Понятно, продолжить
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lesson #13 Cheat Sheet Modal -->
+  <div id="cheatsheet-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cs-title">
+    <div class="royal-card modal-card cheatsheet-card">
+      <div class="cs-header">
+        <div>
+          <p class="subtitle-tag">УРОК № 13 • 10.12.2026</p>
+          <h2 id="cs-title" class="cs-title">📖 Шпаргалка урока</h2>
+        </div>
+        <button id="btn-cs-close" class="close-x" type="button" aria-label="Закрыть шпаргалку">✕</button>
+      </div>
+
+      <div class="cs-tabs" role="tablist">
+        <button class="cs-tab active" data-tab="vocab" role="tab" aria-selected="true" type="button">
+          Словарь (21)
+        </button>
+        <button class="cs-tab" data-tab="grammar" role="tab" aria-selected="false" type="button">
+          Грамматика (6 правил)
+        </button>
+      </div>
+
+      <div id="cs-body-vocab" class="cs-body">
+        <p class="cs-hint">Нажми на любое слово или значок 🔊, чтобы услышать произношение.</p>
+        <div id="cs-vocab-list" class="vocab-grid">
+          <!-- Populated dynamically by game.js -->
+        </div>
+      </div>
+
+      <div id="cs-body-grammar" class="cs-body hidden">
+        <div id="cs-grammar-list" class="grammar-list">
+          <!-- Populated dynamically by game.js -->
+        </div>
+      </div>
+
+      <div class="cs-footer">
+        <button id="btn-cs-back" class="btn-primary btn-gold" type="button">
+          Вернуться в игру
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory / Defeat Result Modal -->
+  <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="res-title">
+    <div class="royal-card modal-card result-card">
+      <div id="res-icon" class="res-icon">🏆</div>
+      <h2 id="res-title" class="res-title">Король спасён!</h2>
+      <p id="res-subtitle" class="res-subtitle">Отличная работа! Путь к выходу расчищен.</p>
+
+      <div class="res-stats">
+        <div class="stat-box">
+          <span class="stat-label">Очки</span>
+          <span id="res-score" class="stat-val">0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Верных ответов</span>
+          <span id="res-correct" class="stat-val">0 / 0</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Точность</span>
+          <span id="res-accuracy" class="stat-val">100%</span>
+        </div>
+      </div>
+
+      <div class="res-actions">
+        <button id="btn-res-primary" class="btn-primary btn-gold" type="button">
+          Следующий уровень ➡
+        </button>
+        <button id="btn-res-cheatsheet" class="btn-secondary" type="button">
+          📖 Повторить урок
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
