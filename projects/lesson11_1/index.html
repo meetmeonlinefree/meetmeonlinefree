@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>slow roads · english 11.1</title>
+  <meta name="description" content="Endless driving zen meets English Lesson 11.1 — drive scenic procedural roads and master 50 essential sentences." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500;600&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Live 3D WebGL Canvas -->
+  <div id="canvas-container" aria-label="3D scenic driving canvas"></div>
+
+  <!-- Subtle Flow Boost Vignette & Feedback Flash -->
+  <div id="feedback-vignette" class="feedback-vignette"></div>
+
+  <!-- Splash / Start Screen (Slow Roads faithful layout) -->
+  <div id="splash-screen" class="splash-screen">
+    <div class="splash-backdrop"></div>
+    <div class="splash-center">
+      <div class="logo-emblem" aria-hidden="true">
+        <svg viewBox="0 0 100 100" width="68" height="68">
+          <circle cx="50" cy="50" r="44" fill="none" stroke="rgba(244,241,234,0.35)" stroke-width="1.5" />
+          <path d="M 38 78 C 22 62, 74 56, 62 38 C 52 24, 38 24, 48 16" fill="none" stroke="#F4F1EA" stroke-width="4.2" stroke-linecap="round" />
+          <path d="M 38 78 C 22 62, 74 56, 62 38 C 52 24, 38 24, 48 16" fill="none" stroke="rgba(244,241,234,0.45)" stroke-width="10" stroke-linecap="round" filter="blur(3px)" />
+        </svg>
+      </div>
+      <h1 class="brand-wordmark">slow&nbsp;&nbsp;roads</h1>
+      <p class="brand-subtitle">endless driving zen · english lesson 11.1</p>
+
+      <div class="splash-mode-pills" role="radiogroup" aria-label="Game mode">
+        <button class="mode-pill active" data-splash-mode="flow">
+          <span class="pill-title">FLOW DRIVE</span>
+          <span class="pill-desc">Выбирай полосу и закрепляй 50 фраз на ходу</span>
+        </button>
+        <button class="mode-pill" data-splash-mode="sprint">
+          <span class="pill-title">TURBO SPRINT</span>
+          <span class="pill-desc">15 ворот на время · код трассы для друзей</span>
+        </button>
+        <button class="mode-pill" data-splash-mode="radio">
+          <span class="pill-title">ZEN RADIO</span>
+          <span class="pill-desc">Чилл-езда и автопилот с озвучкой фраз</span>
+        </button>
+      </div>
+
+      <button id="btn-begin" class="btn-begin">begin</button>
+
+      <div id="splash-challenge-banner" class="splash-challenge-banner hidden"></div>
+
+      <div class="splash-links">
+        <span id="splash-progress-badge" class="splash-stat">0 / 50 освоенных фраз</span>
+        <span class="dot">·</span>
+        <button id="btn-splash-deck" class="text-link">список 50 предложений</button>
+        <span class="dot">·</span>
+        <button id="btn-splash-about" class="text-link">как играть ▾</button>
+      </div>
+
+      <div id="splash-about-panel" class="splash-about-panel hidden">
+        <p><strong>Как соединены езда и английский:</strong> катайся по бесконечным живописным дорогам без скучных тестов. Впереди над дорогой появляются <em>Ворота Фраз</em> с русским предложением — просто перестройся в левую или правую полосу с правильным английским переводом!</p>
+        <p>Правильная полоса даёт <strong>Turbo Flow Boost</strong>, озвучивает фразу на английском и качает серию (<code>x2, x3, x5</code>). Ошибся — ничего страшного: машина мягко притормозит, покажет правильный вариант и вернёт эту фразу позже, пока не запомнишь до автоматизма.</p>
+      </div>
+    </div>
+
+    <div class="splash-footer">
+      <div class="footer-left">lesson 11.1 · 50 sentences · made to share</div>
+      <div class="footer-right">v1.0 · webgl2 + speech</div>
+    </div>
+  </div>
+
+  <!-- Intro Drop-In Keycap Hints -->
+  <div id="keycap-hints" class="keycap-hints hidden" aria-hidden="true">
+    <div class="hint-group">
+      <div class="keycaps-wasd">
+        <span class="keycap">W</span>
+        <div class="keycaps-row">
+          <span class="keycap">A</span>
+          <span class="keycap">S</span>
+          <span class="keycap">D</span>
+        </div>
+      </div>
+      <span class="hint-label">Drive &amp; Choose Lane</span>
+    </div>
+    <div class="hint-group">
+      <span class="keycap">F</span>
+      <span class="hint-label">Autodrive</span>
+    </div>
+    <div class="hint-group">
+      <div class="keycaps-row">
+        <span class="keycap">Q</span>
+        <span class="keycap">E</span>
+      </div>
+      <span class="hint-label">Change Scene</span>
+    </div>
+    <div class="hint-group">
+      <span class="keycap">C</span>
+      <span class="hint-label">Camera</span>
+    </div>
+  </div>
+
+  <!-- Active Driving HUD -->
+  <div id="hud" class="hud hidden">
+    <!-- Top Floating Prompt Strip (appears smoothly when approaching a Phrase Portal or in Zen Radio) -->
+    <div id="english-hud" class="english-hud">
+      <div id="portal-prompt" class="portal-prompt hidden">
+        <div class="prompt-meta">
+          <span id="prompt-tag" class="prompt-tag">GATE #1</span>
+          <span id="prompt-distance" class="prompt-distance">140 m</span>
+          <button id="btn-prompt-speak" class="icon-mini-btn" title="Озвучить подсказку (V)">🔊</button>
+        </div>
+        <div id="prompt-ru" class="prompt-ru">Он обычно приходит домой поздно</div>
+        <div id="prompt-lane-cards" class="prompt-lane-cards">
+          <div id="lane-card-left" class="lane-card left">
+            <span class="lane-arrow">◀ ЛЕВАЯ</span>
+            <span id="lane-text-left" class="lane-text">He usually comes home late</span>
+          </div>
+          <div id="lane-card-right" class="lane-card right">
+            <span class="lane-arrow">ПРАВАЯ ▶</span>
+            <span id="lane-text-right" class="lane-text">He usually come home late</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zen Radio Bar (for Radio mode or post-portal feedback toast) -->
+      <div id="feedback-banner" class="feedback-banner hidden">
+        <div class="feedback-badge" id="feedback-badge">FLOW +1</div>
+        <div class="feedback-texts">
+          <div class="feedback-en" id="feedback-en">He usually comes home late</div>
+          <div class="feedback-ru" id="feedback-ru">Он обычно приходит домой поздно</div>
+        </div>
+        <button id="btn-feedback-speak" class="icon-mini-btn" title="Прослушать ещё раз">🔊</button>
+      </div>
+
+      <!-- Zen Radio Widget (only visible in radio mode) -->
+      <div id="radio-widget" class="radio-widget hidden">
+        <div class="radio-top">
+          <span class="radio-dot"></span>
+          <span class="radio-label">ZEN RADIO · LESSON 11.1</span>
+          <span id="radio-counter" class="radio-counter">1 / 50</span>
+        </div>
+        <div id="radio-en" class="radio-en">He usually comes home late</div>
+        <div id="radio-ru" class="radio-ru">Он обычно приходит домой поздно</div>
+        <div class="radio-actions">
+          <button id="btn-radio-prev" class="radio-btn">◀ пред</button>
+          <button id="btn-radio-speak" class="radio-btn primary">🔊 озвучить</button>
+          <button id="btn-radio-reveal" class="radio-btn">скрыть en</button>
+          <button id="btn-radio-next" class="radio-btn">след ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top-Right Compact Telemetry Pill (Streak, Mastery, Sprint Progress) -->
+    <div id="flow-stats" class="flow-stats">
+      <div class="stat-chip" id="chip-mastery" title="Освоено предложений из урока 11.1">
+        <span class="chip-label">11.1</span>
+        <span id="hud-mastery" class="chip-val">0/50</span>
+      </div>
+      <div class="stat-chip accent" id="chip-streak" title="Текущая серия правильных полос">
+        <span class="chip-label">FLOW</span>
+        <span id="hud-streak" class="chip-val">×1</span>
+      </div>
+      <div class="stat-chip sprint hidden" id="chip-sprint">
+        <span class="chip-label">SPRINT</span>
+        <span id="hud-sprint" class="chip-val">0/15 · 00:00</span>
+      </div>
+    </div>
+
+    <!-- Perspective Diegetic Telemetry (Slow Roads Signature) -->
+    <div class="telemetry-row">
+      <div class="telemetry-left">
+        <div id="hud-distance" class="telemetry-number">0.0</div>
+        <div class="telemetry-unit">KILOMETERS</div>
+      </div>
+
+      <div class="telemetry-center">
+        <canvas id="upcoming-spline" width="140" height="92" aria-label="Upcoming road shape"></canvas>
+        <button id="btn-autodrive" class="autodrive-toggle" title="Toggle Autodrive (F)">
+          <span class="bracket left">[</span>
+          <span class="autodrive-label">AUTODRIVE</span>
+          <span class="bracket right">]</span>
+        </button>
+      </div>
+
+      <div class="telemetry-right">
+        <div class="speed-wrap">
+          <div id="hud-speed" class="telemetry-number">0.0</div>
+          <span id="hud-boost-dot" class="boost-dot" title="Turbo Boost">⚡</span>
+        </div>
+        <div class="telemetry-unit">KILOMETERS PER HOUR</div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls (shown only on touch devices or narrow screens) -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div class="touch-left-pad">
+        <button id="touch-left" class="touch-btn" aria-label="Steer Left">◀</button>
+        <button id="touch-right" class="touch-btn" aria-label="Steer Right">▶</button>
+      </div>
+      <div class="touch-right-pad">
+        <button id="touch-brake" class="touch-btn small" aria-label="Brake">BRAKE</button>
+        <button id="touch-boost" class="touch-btn accent" aria-label="Boost">BOOST</button>
+      </div>
+    </div>
+
+    <!-- Frosted Bottom Drawers (Overlay live 3D view without pausing!) -->
+    <div id="drawer-container" class="drawer-container hidden">
+      <!-- WORLD DRAWER -->
+      <div id="drawer-world" class="drawer-panel hidden">
+        <div class="drawer-grid">
+          <div class="drawer-section">
+            <div class="drawer-label">LOCATION</div>
+            <div class="carousel-control">
+              <button class="carousel-btn" data-world-prev="location">‹</button>
+              <span id="val-location" class="carousel-val">HILLS</span>
+              <button class="carousel-btn" data-world-next="location">›</button>
+            </div>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-label">ROAD STYLE</div>
+            <div class="carousel-control">
+              <button class="carousel-btn" data-world-prev="roadStyle">‹</button>
+              <span id="val-road-style" class="carousel-val">NORMAL</span>
+              <button class="carousel-btn" data-world-next="roadStyle">›</button>
+            </div>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-label">SEED</div>
+            <div class="seed-row">
+              <input id="input-seed" class="seed-input" type="text" maxlength="10" value="5a0fa319" />
+              <button id="btn-random-seed" class="tile-btn">RANDOMISE</button>
+            </div>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-label">SHAREABLE CODE</div>
+            <div class="seed-row">
+              <span id="val-world-code" class="code-pill">H1-5a0fa319</span>
+              <button id="btn-copy-link" class="tile-btn highlight">COPY LINK</button>
+              <button id="btn-generate-world" class="tile-btn">GENERATE</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STYLE DRAWER -->
+      <div id="drawer-style" class="drawer-panel hidden">
+        <div class="drawer-grid style-grid">
+          <div class="drawer-section">
+            <div class="drawer-label">SEASON</div>
+            <div class="icon-tiles" data-style-group="season">
+              <button class="icon-tile" data-value="spring"><span>🌱</span><small>Spring</small></button>
+              <button class="icon-tile active" data-value="summer"><span>☀️</span><small>Summer</small></button>
+              <button class="icon-tile" data-value="autumn"><span>🍂</span><small>Autumn</small></button>
+              <button class="icon-tile" data-value="winter"><span>❄️</span><small>Winter</small></button>
+            </div>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-label">TIME</div>
+            <div class="icon-tiles" data-style-group="time">
+              <button class="icon-tile" data-value="dawn"><span>🌅</span><small>Dawn</small></button>
+              <button class="icon-tile active" data-value="day"><span>🌤️</span><small>Day</small></button>
+              <button class="icon-tile" data-value="dusk"><span>🌇</span><small>Dusk</small></button>
+              <button class="icon-tile" data-value="night"><span>🌙</span><small>Night</small></button>
+            </div>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-label">WEATHER</div>
+            <div class="icon-tiles" data-style-group="weather">
+              <button class="icon-tile active" data-value="clear"><span>☀️</span><small>Clear</small></button>
+              <button class="icon-tile" data-value="overcast"><span>☁️</span><small>Overcast</small></button>
+              <button class="icon-tile" data-value="mist"><span>🌫️</span><small>Mist</small></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- VEHICLE DRAWER -->
+      <div id="drawer-vehicle" class="drawer-panel hidden">
+        <div class="drawer-grid vehicle-grid">
+          <div class="drawer-section">
+            <div class="drawer-label">TYPE</div>
+            <div class="icon-tiles" data-vehicle-group="type">
+              <button class="icon-tile active" data-value="coupe"><span>🚗</span><small>Coupe</small></button>
+              <button class="icon-tile" data-value="coach"><span>🚌</span><small>Coach</small></button>
+              <button class="icon-tile" data-value="moto"><span>🏍️</span><small>Moto</small></button>
+            </div>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-label">DRIVE MODE</div>
+            <div class="icon-tiles" data-vehicle-group="drive">
+              <button class="icon-tile active" data-value="AWD"><small>AWD</small></button>
+              <button class="icon-tile" data-value="FWD"><small>FWD</small></button>
+              <button class="icon-tile" data-value="RWD"><small>RWD</small></button>
+            </div>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-label">PAINT</div>
+            <div class="paint-swatches" data-vehicle-group="paint">
+              <button class="swatch active" data-value="#f0ede6" style="background:#f0ede6" title="Pearl White"></button>
+              <button class="swatch" data-value="#6c7b8b" style="background:#6c7b8b" title="Alpine Slate"></button>
+              <button class="swatch" data-value="#d96b52" style="background:#d96b52" title="Sunset Coral"></button>
+              <button class="swatch" data-value="#4c6b53" style="background:#4c6b53" title="Forest Sage"></button>
+              <button class="swatch" data-value="#262a30" style="background:#262a30" title="Midnight"></button>
+            </div>
+          </div>
+          <div class="drawer-section">
+            <div class="drawer-label">CAMERA</div>
+            <div class="icon-tiles" data-vehicle-group="camera">
+              <button class="icon-tile active" data-value="0"><small>CHASE</small></button>
+              <button class="icon-tile" data-value="1"><small>FAR</small></button>
+              <button class="icon-tile" data-value="2"><small>HOOD</small></button>
+              <button class="icon-tile" data-value="3"><small>CINE</small></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LESSON 11.1 DRAWER -->
+      <div id="drawer-lesson" class="drawer-panel lesson-drawer hidden">
+        <div class="lesson-header">
+          <div>
+            <div class="drawer-label">LESSON 11.1 · 50 SENTENCES</div>
+            <div id="lesson-summary-text" class="lesson-sub">Освоено 0 из 50 · Кликни на фразу, чтобы услышать и поставить следующей на дороге</div>
+          </div>
+          <div class="lesson-filters">
+            <button class="filter-btn active" data-filter="all">Все (50)</button>
+            <button class="filter-btn" data-filter="learning">Учу</button>
+            <button class="filter-btn" data-filter="mastered">Освоено</button>
+            <button id="btn-reset-progress" class="filter-btn danger">Сброс</button>
+          </div>
+        </div>
+        <div id="lesson-list" class="lesson-list"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Navigation Strip (Slow Roads exact rhythm) -->
+    <nav class="bottom-bar" aria-label="Driving controls">
+      <div class="bar-left">
+        <button class="bar-tab" data-drawer="world">WORLD</button>
+        <button class="bar-tab" data-drawer="style">STYLE</button>
+        <button class="bar-tab" data-drawer="vehicle">VEHICLE</button>
+        <button class="bar-tab accent-tab" data-drawer="lesson">LESSON 11.1</button>
+      </div>
+      <div class="bar-right">
+        <button id="btn-mode-cycle" class="bar-btn" title="Сменить режим игры">MODE: FLOW</button>
+        <button id="btn-share-quick" class="bar-btn" title="Скопировать ссылку-челлендж для друзей">SHARE</button>
+        <button id="btn-voice-toggle" class="bar-icon-btn active" title="Озвучка английских фраз (Speech)">🗣️</button>
+        <button id="btn-audio-toggle" class="bar-icon-btn active" title="Звук двигателя и ветра (M)">🔊</button>
+        <button id="btn-settings-open" class="bar-icon-btn" title="Настройки и управление">⚙️</button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- Sprint Completion / Share Card Modal -->
+  <div id="sprint-modal" class="overlay-modal hidden">
+    <div class="modal-card">
+      <div class="modal-kicker">TURBO SPRINT COMPLETE</div>
+      <h2 class="modal-title">Финиш! Отличный заезд</h2>
+      <div class="sprint-stats-grid">
+        <div class="sprint-stat-box">
+          <div id="res-accuracy" class="big-val">93%</div>
+          <div class="small-lbl">ТОЧНОСТЬ</div>
+        </div>
+        <div class="sprint-stat-box">
+          <div id="res-time" class="big-val">01:42</div>
+          <div class="small-lbl">ВРЕМЯ</div>
+        </div>
+        <div class="sprint-stat-box">
+          <div id="res-streak" class="big-val">×8</div>
+          <div class="small-lbl">МАКС. СЕРИЯ</div>
+        </div>
+        <div class="sprint-stat-box">
+          <div id="res-km" class="big-val">3.4 km</div>
+          <div class="small-lbl">ДИСТАНЦИЯ</div>
+        </div>
+      </div>
+      <div id="res-mistakes" class="res-mistakes"></div>
+      <div class="modal-actions">
+        <button id="btn-sprint-share" class="btn-begin small">Поделиться с друзьями</button>
+        <button id="btn-sprint-retry" class="tile-btn">Ещё раз</button>
+        <button id="btn-sprint-flow" class="tile-btn">В свободный Flow</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Overlay (Slow Roads full frosted panel style) -->
+  <div id="settings-overlay" class="overlay-modal hidden">
+    <div class="settings-card">
+      <div class="settings-header">
+        <span>SETTINGS &amp; CONTROLS</span>
+        <button id="btn-settings-close" class="tile-btn">CLOSE</button>
+      </div>
+      <div class="settings-body">
+        <div class="settings-section-bar">GAMEPLAY &amp; ENGLISH</div>
+        <div class="setting-row">
+          <label for="set-gate-spacing">Частота ворот с фразами</label>
+          <select id="set-gate-spacing">
+            <option value="160">Часто (160м)</option>
+            <option value="220" selected>Оптимально (220м)</option>
+            <option value="320">Релакс (320м)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="set-difficulty">Сложность вариантов</label>
+          <select id="set-difficulty">
+            <option value="mixed" selected>Адаптивная (смысл + грамматика)</option>
+            <option value="meaning">Смысловые отличия (легче)</option>
+            <option value="grammar">Грамматические ловушки (сложнее)</option>
+          </select>
+        </div>
+        <div class="setting-row">
+          <label for="set-steer-assist">Помощь руления (Steer Assist)</label>
+          <input id="set-steer-assist" type="range" min="0" max="1" step="0.1" value="0.7" />
+        </div>
+        <div class="setting-row">
+          <label for="set-speech-rate">Скорость озвучки (English Voice)</label>
+          <input id="set-speech-rate" type="range" min="0.7" max="1.2" step="0.05" value="0.95" />
+        </div>
+
+        <div class="settings-section-bar">KEYBOARD SHORTCUTS</div>
+        <div class="shortcuts-grid">
+          <div><kbd>W</kbd>/<kbd>S</kbd> или <kbd>↑</kbd>/<kbd>↓</kbd> — Газ / Тормоз</div>
+          <div><kbd>A</kbd>/<kbd>D</kbd> или <kbd>←</kbd>/<kbd>→</kbd> — Руль и выбор полосы</div>
+          <div><kbd>Shift</kbd> — Нитро-ускорение</div>
+          <div><kbd>F</kbd> — Автопилот (Autodrive)</div>
+          <div><kbd>Q</kbd>/<kbd>E</kbd> — Быстрая смена сцены</div>
+          <div><kbd>C</kbd> — Сменить камеру</div>
+          <div><kbd>R</kbd> — Вернуться на дорогу</div>
+          <div><kbd>V</kbd> — Озвучить текущую фразу</div>
+          <div><kbd>M</kbd> — Выключить / включить звук</div>
+          <div><kbd>H</kbd> — Фары (вкл/выкл)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
