@@ -1,7 +1,6 @@
 <!-- ============================================================ -->
 <!-- ANIMATED TYPING HEADER - SECTION 1                           -->
 <!-- ============================================================ -->
-
 <p align="center">
   <a href="https://git.io/typing-svg">
     <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=700&size=40&duration=3000&pause=1000&color=00D4FF&center=true&vCenter=true&width=800&height=100&lines=Hello+%F0%9F%91%8B%2C+I'm+Nekruz+SADRIDDNZODA;Software+Engineer+%F0%9F%92%BB;AI+Researcher+%F0%9F%A7%A0;PhD+Student+%F0%9F%8E%93;Android+%26+Laravel+Developer+%F0%9F%93%B1;Machine+Learning+Engineer+%F0%9F%A4%96" alt="Typing SVG" />
