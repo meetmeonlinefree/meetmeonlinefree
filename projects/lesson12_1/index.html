@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lesson 12.1 — Practice</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --accent: #8b5cf6;
+    --accent2: #38bdf8;
+    --ok: #22c55e;
+    --no: #ef4444;
+    --text: #e8eaf6;
+    --muted: #94a3b8;
+  }
+
+  html, body { min-height: 100%; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(circle at 15% 0%, #2b1d5c 0%, #0f0c29 45%, #06060f 100%);
+    background-attachment: fixed;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 18px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #app { width: 100%; max-width: 700px; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .fade-in { animation: fadeIn .3s ease both; }
+
+  @keyframes pop {
+    0% { transform: scale(.96); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  /* ---------- MENU ---------- */
+  .menu { text-align: center; padding-top: 26px; }
+
+  .badge {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: rgba(139,92,246,.2);
+    border: 1px solid rgba(139,92,246,.5);
+    color: #c4b5fd;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+
+  .menu h1 {
+    font-size: 36px;
+    margin: 18px 0 8px;
+    background: linear-gradient(135deg, #fff, #a5b4fc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .sub { color: var(--muted); font-size: 15px; margin-bottom: 30px; }
+
+  .modes { display: grid; gap: 14px; }
+
+  .mode-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 24px;
+    border-radius: 20px;
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.12);
+    color: var(--text);
+    cursor: pointer;
+    transition: .22s;
+    font-family: inherit;
+  }
+
+  .mode-card:hover {
+    background: rgba(139,92,246,.15);
+    border-color: rgba(139,92,246,.6);
+    transform: translateY(-3px);
+    box-shadow: 0 12px 30px rgba(139,92,246,.25);
+  }
+
+  .mode-card .emoji { font-size: 30px; }
+  .mode-card .m-title { font-size: 17px; font-weight: 700; }
+  .mode-card .m-desc { font-size: 13px; color: var(--muted); }
+
+  .hint { margin-top: 26px; font-size: 13px; color: #64748b; }
+
+  /* ---------- QUIZ ---------- */
+  .topbar {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    background: rgba(255,255,255,.08);
+    border: 1px solid rgba(255,255,255,.12);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #c7d2fe;
+    white-space: nowrap;
+  }
+
+  .progress {
+    height: 6px;
+    background: rgba(255,255,255,.08);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 14px 0 20px;
+  }
+
+  .progress .bar {
+    height: 100%;
+    background: linear-gradient(90deg, #8b5cf6, #38bdf8);
+    border-radius: 999px;
+    transition: width .35s ease;
+  }
+
+  .prompt-card {
+    position: relative;
+    background: linear-gradient(145deg, rgba(255,255,255,.07), rgba(255,255,255,.025));
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 20px;
+    padding: 28px 26px;
+    text-align: center;
+    margin-bottom: 22px;
+  }
+
+  .prompt-label {
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: #a5b4fc;
+    margin-bottom: 12px;
+    font-weight: 700;
+  }
+
+  .prompt-text {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1.4;
+    color: #fff;
+  }
+
+  .speak {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(255,255,255,.08);
+    border: none;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: .2s;
+    line-height: 1;
+  }
+  .speak:hover { background: rgba(139,92,246,.4); transform: scale(1.1); }
+
+  .options { display: flex; flex-direction: column; gap: 10px; }
+
+  .option {
+    width: 100%;
+    text-align: left;
+    padding: 16px 18px;
+    border-radius: 14px;
+    background: rgba(255,255,255,.05);
+    border: 1.5px solid rgba(255,255,255,.1);
+    color: var(--text);
+    font-size: 16px;
+    line-height: 1.35;
+    cursor: pointer;
+    transition: .18s;
+    font-family: inherit;
+  }
+
+  .option:hover {
+    background: rgba(139,92,246,.18);
+    border-color: rgba(139,92,246,.6);
+    transform: translateX(4px);
+  }
+
+  .option.correct {
+    background: rgba(34,197,94,.18);
+    border-color: var(--ok);
+    color: #bbf7d0;
+    transform: none;
+  }
+
+  .option.wrong {
+    background: rgba(239,68,68,.18);
+    border-color: var(--no);
+    color: #fecaca;
+    transform: none;
+  }
+
+  .option.dim { opacity: .4; }
+  .option.dim:hover { transform: none; background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.1); }
+
+  .feedback {
+    padding: 14px 18px;
+    border-radius: 14px;
+    font-size: 15px;
+    margin-top: 16px;
+    animation: pop .25s ease;
+  }
+  .feedback.ok { background: rgba(34,197,94,.14); border: 1px solid rgba(34,197,94,.45); color: #86efac; }
+  .feedback.no { background: rgba(239,68,68,.14); border: 1px solid rgba(239,68,68,.45); color: #fca5a5; }
+
+  /* ---------- BUTTONS ---------- */
+  .btn {
+    width: 100%;
+    padding: 16px;
+    border-radius: 14px;
+    border: none;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: inherit;
+    transition: .2s;
+  }
+
+  .btn.primary {
+    background: linear-gradient(135deg, #8b5cf6, #6366f1);
+    color: #fff;
+    box-shadow: 0 8px 24px rgba(99,102,241,.35);
+    margin-top: 16px;
+  }
+  .btn.primary:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(99,102,241,.5); }
+
+  .btn.ghost {
+    background: rgba(255,255,255,.07);
+    color: #c7d2fe;
+    border: 1px solid rgba(255,255,255,.15);
+    margin-top: 10px;
+  }
+  .btn.ghost:hover { background: rgba(255,255,255,.13); }
+
+  /* ---------- RESULT ---------- */
+  .result { text-align: center; padding-top: 22px; }
+  .result-emoji { font-size: 56px; line-height: 1; }
+  .result h2 {
+    font-size: 26px;
+    margin: 12px 0 4px;
+    background: linear-gradient(135deg, #fff, #a5b4fc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .score-big {
+    font-size: 54px;
+    font-weight: 800;
+    line-height: 1;
+    margin: 14px 0 8px;
+    background: linear-gradient(135deg, #fff, #a5b4fc);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .score-big span { font-size: 26px; opacity: .65; }
+
+  .result-meta {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin: 20px 0 24px;
+  }
+
+  .meta-item {
+    flex: 1;
+    max-width: 160px;
+    background: rgba(255,255,255,.05);
+    border: 1px solid rgba(255,255,255,.12);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .meta-val { font-size: 22px; font-weight: 800; color: #c4b5fd; }
+  .meta-lbl { font-size: 12px; color: var(--muted); }
+
+  .review {
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 22px;
+    text-align: left;
+  }
+  .review h3 {
+    font-size: 13px;
+    color: #fca5a5;
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+  }
+  .review-item { padding: 10px 0; border-bottom: 1px dashed rgba(255,255,255,.1); }
+  .review-item:last-child { border-bottom: none; }
+  .r-en { font-size: 15px; font-weight: 600; color: #e0e7ff; }
+  .r-ru { font-size: 14px; color: var(--muted); margin-top: 2px; }
+
+  .perfect { color: #86efac; font-size: 15px; margin-bottom: 22px; }
+
+  /* ---------- FLASHCARDS ---------- */
+  .flash-card {
+    position: relative;
+    height: 230px;
+    perspective: 1200px;
+    cursor: pointer;
+    margin: 20px 0;
+  }
+
+  .flash-inner {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    transform-style: preserve-3d;
+    transition: transform .55s cubic-bezier(.4,.2,.2,1);
+  }
+
+  .flash-card.flipped .flash-inner { transform: rotateY(180deg); }
+
+  .face {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    border-radius: 22px;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.06);
+  }
+
+  .face.back {
+    transform: rotateY(180deg);
+    background: linear-gradient(145deg, rgba(139,92,246,.3), rgba(56,189,248,.16));
+    border-color: rgba(139,92,246,.5);
+  }
+
+  .flash-nav { display: flex; gap: 10px; }
+  .flash-nav .btn { margin-top: 0; flex: 1; }
+
+  .flash-tip { text-align: center; font-size: 12px; color: #64748b; margin-top: 14px; }
+
+  @media (max-width: 480px) {
+    .menu h1 { font-size: 30px; }
+    .prompt-text { font-size: 19px; }
+    .option { font-size: 15px; padding: 14px 16px; }
+    .face { font-size: 17px; }
+    .flash-card { height: 210px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ================= DATA ================= */
+const DATA = [
+  { en: "It doesn't motivate me",                          ru: "Это меня не мотивирует." },
+  { en: "I know they like it",                             ru: "Я знаю, им это нравится." },
+  { en: "I'd like to go abroad",                           ru: "Я бы хотел поехать за границу." },
+  { en: "They don't help me",                              ru: "Они мне не помогают." },
+  { en: "My friends don't recommend me this hotel",        ru: "Мои друзья не рекомендуют мне этот отель." },
+  { en: "I don't like it",                                 ru: "Мне это не нравится." },
+  { en: "I want to speak English without mistakes",        ru: "Я хочу говорить по-английски без ошибок." },
+  { en: "They like it",                                    ru: "Им это нравится." },
+  { en: "It doesn't seem strange",                         ru: "Это не кажется странным." },
+  { en: "He doesn't speak Spanish",                        ru: "Он не говорит по-испански." },
+  { en: "I know them",                                     ru: "Я их знаю." },
+  { en: "We like it",                                      ru: "Нам это нравится." },
+  { en: "He loves her",                                    ru: "Он любит её." },
+  { en: "I want to know these rules",                      ru: "Я хочу знать эти правила." },
+  { en: "She needs your advice",                           ru: "Ей нужен твой совет." },
+  { en: "I want to improve my grammar",                    ru: "Я хочу улучшить свою грамматику." },
+  { en: "Their company doesn't try to do it",              ru: "Их компания не пытается это сделать." },
+  { en: "I really need it",                                ru: "Мне это действительно нужно." },
+  { en: "He usually comes to work late",                   ru: "Он обычно приходит на работу поздно." },
+  { en: "I'd like to visit this place",                    ru: "Я хотел бы посетить это место." },
+  { en: "I really like these lessons",                     ru: "Мне очень нравятся эти уроки." },
+  { en: "I want this computer",                            ru: "Мне нужен этот компьютер." },
+  { en: "I need this thing again",                         ru: "Мне эта вещь снова нужна." },
+  { en: "Our company doesn't want it",                     ru: "Наша компания этого не хочет." },
+  { en: "I want to speak English better",                  ru: "Я хочу лучше говорить по-английски." },
+  { en: "My parents don't discuss it",                     ru: "Мои родители это не обсуждают." },
+  { en: "Our teachers don't explain it",                   ru: "Наши учителя этого не объясняют." },
+  { en: "She needs to correct these mistakes",             ru: "Ей необходимо исправить эти ошибки." },
+  { en: "His son doesn't want to become a doctor",         ru: "Его сын не хочет становиться врачом." },
+  { en: "It doesn't seem useful",                          ru: "Это не кажется полезным." },
+  { en: "They live in another country",                    ru: "Они живут в другой стране." },
+  { en: "This offer doesn't seem so interesting",          ru: "Это предложение не кажется таким интересным." },
+  { en: "He wants to buy this thing",                      ru: "Он хочет купить эту вещь." },
+  { en: "I want to go there again",                        ru: "Я хочу поехать туда снова." },
+  { en: "I have a new car",                                ru: "У меня новая машина." },
+  { en: "I want to go there one more time",                ru: "Я хочу поехать туда ещё раз." },
+  { en: "My friend wants to check it one more time",       ru: "Мой друг хочет проверить это ещё раз." },
+  { en: "I really want to know it",                        ru: "Я действительно хочу это узнать." },
+  { en: "He works here",                                   ru: "Он здесь работает." },
+  { en: "We want to know all these rules",                 ru: "Мы хотим знать все эти правила." },
+  { en: "They want to learn English fast",                 ru: "Они хотят быстро выучить английский язык." },
+  { en: "She wants to do it right now",                    ru: "Она хочет сделать это прямо сейчас." },
+  { en: "Its profit doesn't seem big",                     ru: "Её прибыль не кажется большой." },
+  { en: "We need it",                                      ru: "Нам это нужно." },
+  { en: "I want to go abroad",                             ru: "Я хочу поехать за границу." },
+  { en: "He has a company",                                ru: "У него есть компания." },
+  { en: "Its profit seems so big",                         ru: "Её прибыль кажется такой большой." },
+  { en: "He has a new house",                              ru: "У него новый дом." },
+  { en: "I don't want to tell you this thing",             ru: "Я не хочу тебе этого рассказывать." },
+  { en: "I need to call him",                              ru: "Мне нужно ему позвонить." }
+];
+
+const ROUND_SIZE = 10;
+
+/* ================= STATE ================= */
+const state = {
+  mode: 'menu',          // menu | quiz | result | flash
+  dir: 'en-ru',          // en-ru | ru-en
+  questions: [],
+  idx: 0,
+  correctCount: 0,
+  streak: 0,
+  bestStreak: 0,
+  wrong: [],
+  answered: false,
+  selected: null,
+  flashCards: [],
+  flashIndex: 0,
+  flashFlipped: false
+};
+
+/* ================= HELPERS ================= */
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function speak(text, lang) {
+  if (!('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang || 'en-US';
+    u.rate = 0.9;
+    window.speechSynthesis.speak(u);
+  } catch (e) { /* ignore */ }
+}
+
+/* ================= ROUND BUILDER ================= */
+function buildRound(dir) {
+  const indices = shuffle(DATA.map((_, i) => i)).slice(0, ROUND_SIZE);
+
+  return indices.map(i => {
+    const item = DATA[i];
+    const prompt = dir === 'en-ru' ? item.en : item.ru;
+    const answer = dir === 'en-ru' ? item.ru : item.en;
+
+    const used = new Set([answer]);
+    const distractors = [];
+
+    for (const other of shuffle(DATA)) {
+      if (other === item) continue;
+      const t = dir === 'en-ru' ? other.ru : other.en;
+      if (used.has(t)) continue;
+      used.add(t);
+      distractors.push(t);
+      if (distractors.length === 3) break;
+    }
+
+    const options = shuffle([answer, ...distractors]);
+
+    return {
+      prompt,
+      answer,
+      options,
+      correctIndex: options.indexOf(answer),
+      en: item.en,
+      ru: item.ru
+    };
+  });
+}
+
+/* ================= ACTIONS ================= */
+function startRound(dir) {
+  state.dir = dir;
+  state.questions = buildRound(dir);
+  state.idx = 0;
+  state.correctCount = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.wrong = [];
+  state.answered = false;
+  state.selected = null;
+  state.mode = 'quiz';
+  render();
+}
+
+function answer(i) {
+  if (state.answered) return;
+  const q = state.questions[state.idx];
+
+  state.selected = i;
+  state.answered = true;
+
+  if (i === q.correctIndex) {
+    state.correctCount++;
+    state.streak++;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+  } else {
+    state.streak = 0;
+    state.wrong.push(q);
+  }
+
+  render();
+}
+
+function nextQuestion() {
+  if (state.idx + 1 < state.questions.length) {
+    state.idx++;
+    state.answered = false;
+    state.selected = null;
+    render();
+  } else {
+    state.mode = 'result';
+    render();
+  }
+}
+
+function startFlash() {
+  state.mode = 'flash';
+  state.flashCards = shuffle(DATA);
+  state.flashIndex = 0;
+  state.flashFlipped = false;
+  render();
+}
+
+/* ================= VIEWS ================= */
+function menuHTML() {
+  return `
+  <div class="menu fade-in">
+    <div class="badge">Lesson 12.1</div>
+    <h1>Practice Time</h1>
+    <p class="sub">50 предложений · выбери режим и закрепи материал</p>
+
+    <div class="modes">
+      <button class="mode-card" data-action="start" data-dir="en-ru">
+        <div class="emoji">🎯</div>
+        <div class="m-title">English → Русский</div>
+        <div class="m-desc">Выбери правильный перевод</div>
+      </button>
+
+      <button class="mode-card" data-action="start" data-dir="ru-en">
+        <div class="emoji">🔄</div>
+        <div class="m-title">Русский → English</div>
+        <div class="m-desc">Выбери правильный оригинал</div>
+      </button>
+
+      <button class="mode-card" data-action="flash">
+        <div class="emoji">🃏</div>
+        <div class="m-title">Флеш-карточки</div>
+        <div class="m-desc">Читай, переворачивай, повторяй</div>
+      </button>
+    </div>
+
+    <p class="hint">Один раунд = 10 случайных предложений</p>
+  </div>`;
+}
+
+function quizHTML() {
+  const q = state.questions[state.idx];
+  const total = state.questions.length;
+  const progress = (state.idx / total) * 100;
+
+  const label = state.dir === 'en-ru'
+    ? 'Переведи на русский'
+    : 'Выбери английский вариант';
+
+  const optionsHTML = q.options.map((opt, i) => {
+    let cls = 'option';
+    if (state.answered) {
+      if (i === q.correctIndex) cls += ' correct';
+      else if (i === state.selected) cls += ' wrong';
+      else cls += ' dim';
+    }
+    return `<button class="${cls}" data-action="answer" data-i="${i}">${esc(opt)}</button>`;
+  }).join('');
+
+  let footer = '';
+  if (state.answered) {
+    const isRight = state.selected === q.correctIndex;
+    footer = `
+      <div class="feedback ${isRight ? 'ok' : 'no'}">
+        ${isRight
+          ? '✅ Верно!'
+          : `❌ Неверно. Правильный ответ: <b>${esc(q.answer)}</b>`}
+      </div>
+      <button class="btn primary" data-action="next">
+        ${state.idx + 1 < total ? 'Дальше →' : 'Результат →'}
+      </button>`;
+  }
+
+  const speakBtn = state.dir === 'en-ru'
+    ? `<button class="speak" data-action="speak" data-text="${esc(q.prompt)}" data-lang="en-US">🔊</button>`
+    : '';
+
+  return `
+  <div class="quiz">
+    <div class="topbar">
+      <div class="pill">${state.idx + 1} / ${total}</div>
+      <div class="pill">⭐ ${state.correctCount * 10}</div>
+      <div class="pill">🔥 ${state.streak}</div>
+    </div>
+
+    <div class="progress"><div class="bar" style="width:${progress}%"></div></div>
+
+    <div class="prompt-card">
+      <div class="prompt-label">${label}</div>
+      <div class="prompt-text">${esc(q.prompt)}</div>
+      ${speakBtn}
+    </div>
+
+    <div class="options">${optionsHTML}</div>
+    ${footer}
+  </div>`;
+}
+
+function resultHTML() {
+  const total = state.questions.length;
+  const c = state.correctCount;
+  const pct = Math.round((c / total) * 100);
+
+  let emoji = '💪';
+  let title = 'Есть над чем поработать';
+
+  if (pct === 100)      { emoji = '🏆'; title = 'Идеально!'; }
+  else if (pct >= 80)   { emoji = '🎉'; title = 'Отличная работа!'; }
+  else if (pct >= 60)   { emoji = '👍'; title = 'Хороший результат!'; }
+
+  const review = state.wrong.length
+    ? `<div class="review">
+         <h3>Повтори эти предложения</h3>
+         ${state.wrong.map(w => `
+           <div class="review-item">
+             <div class="r-en">${esc(w.en)}</div>
+             <div class="r-ru">${esc(w.ru)}</div>
+           </div>`).join('')}
+       </div>`
+    : `<p class="perfect">Ни одной ошибки — так держать! 🔥</p>`;
+
+  return `
+  <div class="result fade-in">
+    <div class="result-emoji">${emoji}</div>
+    <h2>${title}</h2>
+    <div class="score-big">${c}<span> / ${total}</span></div>
+
+    <div class="result-meta">
+      <div class="meta-item">
+        <span class="meta-val">${pct}%</span>
+        <span class="meta-lbl">Точность</span>
+      </div>
+      <div class="meta-item">
+        <span class="meta-val">${state.bestStreak}🔥</span>
+        <span class="meta-lbl">Лучшая серия</span>
+      </div>
+    </div>
+
+    ${review}
+
+    <button class="btn primary" data-action="start" data-dir="${state.dir}">Играть ещё раз</button>
+    <button class="btn ghost" data-action="menu">В меню</button>
+  </div>`;
+}
+
+function flashHTML() {
+  const cards = state.flashCards;
+  const i = state.flashIndex;
+  const card = cards[i];
+
+  return `
+  <div class="flash fade-in">
+    <div class="topbar">
+      <div class="pill">${i + 1} / ${cards.length}</div>
+      <div class="pill">🃏 Карточки</div>
+    </div>
+
+    <div class="flash-card ${state.flashFlipped ? 'flipped' : ''}" data-action="flip">
+      <div class="flash-inner">
+        <div class="face front">${esc(card.en)}</div>
+        <div class="face back">${esc(card.ru)}</div>
+      </div>
+    </div>
+
+    <div class="flash-nav">
+      <button class="btn ghost" data-action="flash-prev">←</button>
+      <button class="btn primary" data-action="flip">Перевернуть</button>
+      <button class="btn ghost" data-action="flash-next">→</button>
+    </div>
+
+    <p class="flash-tip">Нажми на карточку, чтобы перевернуть</p>
+
+    <button class="btn ghost" data-action="menu">В меню</button>
+  </div>`;
+}
+
+/* ================= RENDER ================= */
+function render() {
+  const app = document.getElementById('app');
+
+  if (state.mode === 'menu')        app.innerHTML = menuHTML();
+  else if (state.mode === 'quiz')   app.innerHTML = quizHTML();
+  else if (state.mode === 'result') app.innerHTML = resultHTML();
+  else if (state.mode === 'flash')  app.innerHTML = flashHTML();
+}
+
+/* ================= EVENTS ================= */
+document.getElementById('app').addEventListener('click', (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+
+  const action = el.dataset.action;
+
+  switch (action) {
+    case 'start':
+      startRound(el.dataset.dir || 'en-ru');
+      break;
+
+    case 'flash':
+      startFlash();
+      break;
+
+    case 'menu':
+      state.mode = 'menu';
+      render();
+      break;
+
+    case 'answer':
+      answer(parseInt(el.dataset.i, 10));
+      break;
+
+    case 'next':
+      nextQuestion();
+      break;
+
+    case 'speak':
+      speak(el.dataset.text, el.dataset.lang);
+      break;
+
+    case 'flip':
+      state.flashFlipped = !state.flashFlipped;
+      render();
+      break;
+
+    case 'flash-prev':
+      state.flashIndex =
+        (state.flashIndex - 1 + state.flashCards.length) % state.flashCards.length;
+      state.flashFlipped = false;
+      render();
+      break;
+
+    case 'flash-next':
+      state.flashIndex = (state.flashIndex + 1) % state.flashCards.length;
+      state.flashFlipped = false;
+      render();
+      break;
+  }
+});
+
+/* ================= START ================= */
+render();
+</script>
+</body>
+</html>
