@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pizza Words: Lesson 12.2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --font-display: 'Fredoka', cursive, sans-serif;
+      --font-body: 'Nunito', sans-serif;
+      --cream-1: #fff6e0;
+      --cream-2: #f7e4bc;
+      --blue-main: #1d7df2;
+      --blue-dark: #0f4ea8;
+      --blue-light: #4aa3ff;
+      --yellow-main: #ffd426;
+      --yellow-dark: #d99100;
+      --red-main: #ff3b3b;
+      --red-dark: #b31212;
+      --green-main: #22c55e;
+      --green-dark: #15803d;
+    }
+
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-body);
+      background: linear-gradient(135deg, #2563eb 0%, #38bdf8 50%, #fde047 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .font-display { font-family: var(--font-display); }
+
+    /* Glossy Arcade Buttons */
+    .btn-arcade {
+      position: relative;
+      border-radius: 18px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      border: 3px solid #ffffff;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-arcade:active:not(:disabled) {
+      transform: translateY(4px) scale(0.98);
+    }
+    .btn-yellow {
+      background: linear-gradient(180deg, #ffe95a 0%, #ffbe0b 100%);
+      color: #5c2d00;
+      box-shadow: 0 6px 0 var(--yellow-dark), 0 10px 18px rgba(0,0,0,0.22);
+    }
+    .btn-yellow:active:not(:disabled) { box-shadow: 0 2px 0 var(--yellow-dark), 0 4px 8px rgba(0,0,0,0.2); }
+
+    .btn-red {
+      background: linear-gradient(180deg, #ff6b6b 0%, #ef233c 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 0 var(--red-dark), 0 10px 18px rgba(0,0,0,0.22);
+    }
+    .btn-red:active:not(:disabled) { box-shadow: 0 2px 0 var(--red-dark), 0 4px 8px rgba(0,0,0,0.2); }
+
+    .btn-blue {
+      background: linear-gradient(180deg, #56b2ff 0%, #1d7df2 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 0 var(--blue-dark), 0 10px 18px rgba(0,0,0,0.22);
+    }
+    .btn-blue:active:not(:disabled) { box-shadow: 0 2px 0 var(--blue-dark), 0 4px 8px rgba(0,0,0,0.2); }
+
+    .btn-green {
+      background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+      color: #ffffff;
+      box-shadow: 0 6px 0 var(--green-dark), 0 10px 18px rgba(0,0,0,0.22);
+    }
+    .btn-green:active:not(:disabled) { box-shadow: 0 2px 0 var(--green-dark), 0 4px 8px rgba(0,0,0,0.2); }
+
+    .hud-pill {
+      background: rgba(255, 255, 255, 0.94);
+      border: 3px solid #1d4ed8;
+      box-shadow: 0 4px 0 rgba(15, 78, 168, 0.35);
+      border-radius: 999px;
+      padding: 4px 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+
+    /* Tiled Pizzeria Floor */
+    .pizzeria-scene {
+      position: relative;
+      background-color: var(--cream-1);
+      background-image:
+        linear-gradient(45deg, var(--cream-2) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--cream-2) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--cream-2) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--cream-2) 75%);
+      background-size: 48px 48px;
+      background-position: 0 0, 0 24px, 24px -24px, -24px 0px;
+      border: 5px solid #ffffff;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+      overflow: hidden;
+    }
+
+    /* Checkered Banner Accent */
+    .checkered-strip {
+      height: 14px;
+      background-image:
+        linear-gradient(45deg, #ef4444 25%, transparent 25%),
+        linear-gradient(-45deg, #ef4444 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #ef4444 75%),
+        linear-gradient(-45deg, transparent 75%, #ef4444 75%);
+      background-size: 14px 14px;
+      background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+      background-color: #ffffff;
+    }
+
+    /* Oven Glow */
+    .oven-glow {
+      animation: flicker 1.6s infinite alternate ease-in-out;
+    }
+    @keyframes flicker {
+      0% { filter: drop-shadow(0 0 8px rgba(255, 130, 0, 0.75)); transform: scale(1); }
+      100% { filter: drop-shadow(0 0 18px rgba(255, 200, 0, 0.95)); transform: scale(1.03); }
+    }
+
+    /* Animations */
+    @keyframes bob {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-bob { animation: bob 2.2s infinite ease-in-out; }
+
+    @keyframes popIn {
+      0% { transform: scale(0.5); opacity: 0; }
+      70% { transform: scale(1.12); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop { animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.8); opacity: 1; }
+      100% { transform: translateY(-75px) scale(1.25); opacity: 0; }
+    }
+    .float-popup {
+      position: absolute;
+      pointer-events: none;
+      font-family: var(--font-display);
+      font-weight: 700;
+      animation: floatUp 1.1s ease-out forwards;
+      z-index: 40;
+      text-shadow: 0 3px 0 rgba(0,0,0,0.22), 0 0 2px #fff;
+    }
+
+    @keyframes steamRise {
+      0% { transform: translateY(0) scale(0.7); opacity: 0.75; }
+      100% { transform: translateY(-38px) scale(1.4); opacity: 0; }
+    }
+    .steam-puff {
+      position: absolute;
+      background: rgba(255,255,255,0.85);
+      border-radius: 50%;
+      animation: steamRise 1.4s infinite ease-out;
+      pointer-events: none;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+    .animate-shake { animation: shake 0.4s ease-in-out; }
+
+    /* Customer walk transitions */
+    .customer-actor {
+      position: absolute;
+      transition: left 0.85s cubic-bezier(0.25, 0.9, 0.35, 1), bottom 0.5s ease;
+    }
+
+    /* Confetti canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    /* Title Stroke */
+    .title-stroke {
+      -webkit-text-stroke: 3px #1e3a8a;
+      paint-order: stroke fill;
+      text-shadow: 0 6px 0 #1e3a8a, 0 12px 24px rgba(0,0,0,0.3);
+    }
+
+    /* Scrollbar styling for phrasebook */
+    .custom-scroll::-webkit-scrollbar { width: 8px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #fef3c7; border-radius: 8px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 8px; }
+  </style>
+</head>
+<body class="p-2 sm:p-4">
+
+  <!-- Confetti Canvas for Celebrations -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- TOP HUD -->
+  <header class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-2 mb-3 z-20">
+    <div class="flex items-center gap-2 flex-wrap">
+      <div class="hud-pill text-sm sm:text-base">
+        <span>🍕</span>
+        <span id="hud-sold">0</span>
+        <span class="hidden sm:inline text-xs text-blue-600 uppercase">Sold</span>
+      </div>
+      <div class="hud-pill text-sm sm:text-base">
+        <span>🔥</span>
+        <span id="hud-streak">0</span>
+        <span class="hidden sm:inline text-xs text-orange-500 uppercase">Streak</span>
+      </div>
+      <div class="hud-pill text-sm sm:text-base bg-yellow-100 border-yellow-500 text-amber-900">
+        <span>⭐</span>
+        <span id="hud-mastered">0</span><span>/ 51</span>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Mode Quick Switch -->
+      <button id="btn-mode-toggle" onclick="cycleMode()" class="btn-arcade btn-blue px-3 py-1.5 text-xs sm:text-sm" title="Switch language direction">
+        Mode: Mixed
+      </button>
+      <button onclick="openPhrasebook()" class="btn-arcade btn-yellow px-3 py-1.5 text-xs sm:text-sm" title="Review all 51 phrases">
+        📖 51 Phrases
+      </button>
+      <button id="btn-sound" onclick="toggleSound()" class="btn-arcade btn-red px-3 py-1.5 text-xs sm:text-sm" title="Mute / Unmute">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN GAME CONTAINER -->
+  <main class="w-full max-w-5xl flex flex-col gap-3 z-10">
+
+    <!-- VISUAL PIZZERIA STAGE -->
+    <section id="pizzeria-stage" class="pizzeria-scene w-full rounded-3xl relative h-[300px] sm:h-[340px] md:h-[360px]">
+      <!-- Top Wall & Awning -->
+      <div class="absolute top-0 left-0 right-0 h-28 bg-gradient-to-b from-sky-300 to-sky-100 border-b-4 border-white">
+        <!-- Sunny Window -->
+        <div class="hidden sm:flex absolute left-6 top-4 w-32 h-16 bg-gradient-to-br from-yellow-100 to-sky-200 border-4 border-white rounded-xl shadow-inner items-center justify-center">
+          <div class="w-1 h-full bg-white/80"></div>
+          <div class="h-1 w-full bg-white/80 absolute"></div>
+        </div>
+        <!-- Pizzeria Sign -->
+        <div class="absolute left-1/2 -translate-x-1/2 top-2 bg-red-500 border-4 border-yellow-300 rounded-2xl px-4 py-1 shadow-lg flex items-center gap-2">
+          <span class="text-xl">🍕</span>
+          <span class="font-display font-bold text-white text-base sm:text-lg tracking-wide">PIZZA WORDS</span>
+          <span class="bg-yellow-300 text-red-700 font-bold text-xs px-2 py-0.5 rounded-full">12.2</span>
+        </div>
+        <!-- Checkered Strip -->
+        <div class="checkered-strip absolute bottom-0 left-0 right-0"></div>
+      </div>
+
+      <!-- Decorative Tables & Chairs (background feel from reference) -->
+      <div class="hidden md:block absolute right-10 top-32 opacity-90 pointer-events-none">
+        <div class="relative w-24 h-16">
+          <div class="w-8 h-8 rounded-full bg-sky-500 border-2 border-white absolute -left-3 top-4 shadow"></div>
+          <div class="w-8 h-8 rounded-full bg-sky-500 border-2 border-white absolute -right-3 top-4 shadow"></div>
+          <div class="w-20 h-12 bg-blue-500 border-4 border-white rounded-2xl shadow-lg absolute left-2 top-2 flex items-center justify-center">
+            <div class="w-4 h-4 rounded-full bg-yellow-300 opacity-80"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Warm Brick Oven on the Left -->
+      <div id="oven-box" class="absolute left-2 sm:left-6 top-20 sm:top-24 w-28 sm:w-36 h-32 sm:h-36 z-10 flex flex-col items-center">
+        <svg viewBox="0 0 140 140" class="w-full h-full drop-shadow-xl">
+          <!-- Chimney -->
+          <rect x="52" y="2" width="36" height="32" rx="6" fill="#9a3412" stroke="#fff" stroke-width="3"/>
+          <!-- Dome -->
+          <path d="M 15 118 L 15 72 C 15 30, 125 30, 125 72 L 125 118 Z" fill="#ea580c" stroke="#fff" stroke-width="4"/>
+          <path d="M 22 72 C 22 40, 118 40, 118 72" fill="none" stroke="#fdba74" stroke-width="4" stroke-dasharray="10 6"/>
+          <!-- Glowing Opening -->
+          <path id="oven-fire" d="M 38 118 L 38 82 C 38 56, 102 56, 102 82 L 102 118 Z" fill="#3b0707" stroke="#fed7aa" stroke-width="3"/>
+          <path class="oven-glow" d="M 48 116 C 48 92, 62 76, 70 68 C 78 76, 92 92, 92 116 Z" fill="#f97316"/>
+          <path class="oven-glow" d="M 56 116 C 56 98, 65 88, 70 82 C 75 88, 84 98, 84 116 Z" fill="#fde047"/>
+          <!-- Counter Base -->
+          <rect x="8" y="114" width="124" height="18" rx="6" fill="#7c2d12" stroke="#fff" stroke-width="3"/>
+        </svg>
+        <div id="oven-steam-container" class="absolute top-12 left-1/2 -translate-x-1/2 w-16 h-12 pointer-events-none"></div>
+      </div>
+
+      <!-- Chef Character (behind counter) -->
+      <div id="chef-actor" class="absolute left-28 sm:left-48 md:left-56 bottom-[106px] sm:bottom-[116px] z-10 animate-bob pointer-events-none">
+        <svg viewBox="0 0 110 130" class="w-24 sm:w-28 h-28 sm:h-32 drop-shadow-lg">
+          <!-- Chef Hat -->
+          <circle cx="40" cy="24" r="14" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+          <circle cx="55" cy="18" r="16" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+          <circle cx="70" cy="24" r="14" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+          <rect x="34" y="28" width="42" height="14" rx="4" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+          <!-- Head -->
+          <circle cx="55" cy="54" r="20" fill="#ffdbac" stroke="#8d5524" stroke-width="2.5"/>
+          <!-- Eyes -->
+          <circle cx="48" cy="52" r="3" fill="#1e293b"/>
+          <circle cx="62" cy="52" r="3" fill="#1e293b"/>
+          <!-- Rosy cheeks -->
+          <circle cx="42" cy="58" r="3.5" fill="#fb7185" opacity="0.5"/>
+          <circle cx="68" cy="58" r="3.5" fill="#fb7185" opacity="0.5"/>
+          <!-- Mustache & Smile -->
+          <path d="M 45 60 Q 55 56 65 60" stroke="#78350f" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+          <path d="M 48 64 Q 55 70 62 64" stroke="#9f1239" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+          <!-- Body / White Coat -->
+          <rect x="31" y="74" width="48" height="44" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="2.5"/>
+          <!-- Red Apron -->
+          <path d="M 38 76 L 72 76 L 76 116 L 34 116 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+          <rect x="46" y="72" width="18" height="14" rx="3" fill="#dc2626"/>
+          <!-- Waving Arm -->
+          <circle cx="84" cy="86" r="8" fill="#ffdbac" stroke="#8d5524" stroke-width="2"/>
+          <circle cx="26" cy="86" r="8" fill="#ffdbac" stroke="#8d5524" stroke-width="2"/>
+        </svg>
+      </div>
+
+      <!-- Bright Blue Service Counter -->
+      <div class="absolute left-0 right-0 bottom-[82px] sm:bottom-[90px] h-14 bg-gradient-to-b from-blue-400 to-blue-600 border-t-4 border-b-4 border-white shadow-lg z-20 flex items-center justify-around px-4">
+        <div class="hidden sm:flex items-center gap-2 bg-white/20 px-3 py-1 rounded-full text-white font-display text-xs tracking-wider uppercase">
+          <span>Order Here!</span>
+        </div>
+        <!-- Live Pizza Preview on Counter -->
+        <div id="counter-pizza-slot" class="relative w-20 h-20 -mt-8 flex items-center justify-center">
+          <div id="counter-pizza-svg" class="w-full h-full transition-transform duration-300"></div>
+        </div>
+        <div class="hidden sm:flex items-center gap-2 bg-yellow-300 text-blue-900 font-display text-xs px-3 py-1 rounded-full shadow">
+          <span>Pay with English!</span>
+        </div>
+      </div>
+
+      <!-- Entrance Door Sign (Right) -->
+      <div class="absolute right-2 bottom-2 bg-emerald-500 text-white font-display text-[11px] px-2.5 py-0.5 rounded-full border-2 border-white shadow z-10">
+        EXIT →
+      </div>
+
+      <!-- Active Customer Actor -->
+      <div id="customer-actor" class="customer-actor bottom-2 z-30 flex flex-col items-center" style="left: 110%;">
+        <!-- Customer Speech Bubble -->
+        <div id="customer-bubble" class="mb-1 bg-white border-3 border-blue-500 rounded-2xl px-3 py-1 shadow-md text-xs sm:text-sm font-extrabold text-blue-900 whitespace-nowrap animate-pop">
+          🍕 Pizza please!
+        </div>
+        <!-- Customer SVG container -->
+        <div id="customer-sprite" class="w-20 h-24 sm:w-24 sm:h-28 relative drop-shadow-lg"></div>
+        <!-- Held Pizza when served -->
+        <div id="customer-held-pizza" class="hidden absolute -left-5 top-12 w-12 h-12 animate-bob"></div>
+      </div>
+
+      <!-- Floating Popups Layer -->
+      <div id="popup-layer" class="absolute inset-0 pointer-events-none z-40"></div>
+    </section>
+
+    <!-- INTERACTIVE GAMEPLAY PANEL (Switches between Pizza Station & Phrase Quiz) -->
+    <section id="gameplay-panel" class="w-full bg-white/95 backdrop-blur border-4 border-white rounded-3xl shadow-2xl p-3 sm:p-5">
+
+      <!-- PHASE 1: MAKE THE PIZZA -->
+      <div id="phase-make" class="flex flex-col md:flex-row items-center justify-between gap-4">
+        <!-- Left: Big Interactive Pizza Board -->
+        <div class="flex flex-col items-center gap-2 shrink-0">
+          <div id="prep-board" class="relative w-44 h-44 sm:w-48 sm:h-48 rounded-full bg-amber-100 border-8 border-amber-700/80 shadow-inner flex items-center justify-center cursor-pointer transition-transform active:scale-95" onclick="handleNextStepClick()">
+            <div id="prep-pizza-svg" class="w-40 h-40 sm:w-44 sm:h-44 flex items-center justify-center"></div>
+            <div id="prep-steam" class="hidden absolute -top-4 left-1/2 -translate-x-1/2 w-20 h-12 pointer-events-none"></div>
+          </div>
+          <div id="prep-status-badge" class="bg-blue-100 text-blue-900 font-display font-bold text-sm px-4 py-1 rounded-full border-2 border-blue-300">
+            Tap Dough to start!
+          </div>
+        </div>
+
+        <!-- Right: Tactile Ingredient Buttons -->
+        <div class="flex-1 w-full flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-display text-xl sm:text-2xl font-bold text-blue-900">
+              👨‍🍳 Prepare the Pizza!
+            </h2>
+            <span id="step-counter" class="bg-yellow-300 text-amber-950 font-extrabold text-xs px-3 py-1 rounded-full">Step 1 / 5</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3">
+            <button id="step-btn-0" onclick="doPizzaStep(0)" class="btn-arcade btn-yellow p-3 flex flex-col items-center gap-1 text-sm">
+              <span class="text-2xl">🥟</span>
+              <span>1. Dough</span>
+            </button>
+            <button id="step-btn-1" onclick="doPizzaStep(1)" disabled class="btn-arcade btn-red p-3 flex flex-col items-center gap-1 text-sm opacity-45 cursor-not-allowed">
+              <span class="text-2xl">🍅</span>
+              <span>2. Sauce</span>
+            </button>
+            <button id="step-btn-2" onclick="doPizzaStep(2)" disabled class="btn-arcade btn-yellow p-3 flex flex-col items-center gap-1 text-sm opacity-45 cursor-not-allowed">
+              <span class="text-2xl">🧀</span>
+              <span>3. Cheese</span>
+            </button>
+            <button id="step-btn-3" onclick="doPizzaStep(3)" disabled class="btn-arcade btn-green p-3 flex flex-col items-center gap-1 text-sm opacity-45 cursor-not-allowed">
+              <span class="text-2xl">🌿</span>
+              <span>4. Toppings</span>
+            </button>
+            <button id="step-btn-4" onclick="doPizzaStep(4)" disabled class="btn-arcade btn-blue p-3 flex flex-col items-center gap-1 text-sm opacity-45 cursor-not-allowed col-span-2 sm:col-span-1">
+              <span class="text-2xl">🔥</span>
+              <span>5. Bake!</span>
+            </button>
+          </div>
+
+          <div class="text-xs sm:text-sm text-slate-600 font-bold bg-amber-50 border-2 border-amber-200 rounded-xl px-3 py-2 flex items-center justify-between">
+            <span>Tip: Tap the glowing button or click the pizza board!</span>
+            <span id="bake-progress-text" class="text-orange-600"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PHASE 2: PAY WITH ENGLISH PHRASE -->
+      <div id="phase-quiz" class="hidden flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="bg-emerald-100 text-emerald-800 border-2 border-emerald-400 font-display font-bold text-xs sm:text-sm px-3 py-1 rounded-full">
+              🍕 Pizza Ready!
+            </span>
+            <span id="quiz-dir-badge" class="bg-blue-100 text-blue-800 border-2 border-blue-300 font-bold text-xs px-3 py-1 rounded-full">
+              EN → RU
+            </span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="toggleHint()" class="text-xs sm:text-sm font-extrabold text-amber-800 bg-amber-100 hover:bg-amber-200 border-2 border-amber-300 px-3 py-1 rounded-full transition">
+              💡 Hint
+            </button>
+            <span id="quiz-phrase-num" class="text-xs font-extrabold text-slate-500">#1</span>
+          </div>
+        </div>
+
+        <!-- Prompt Card -->
+        <div id="quiz-prompt-card" class="bg-gradient-to-r from-blue-50 via-white to-yellow-50 border-4 border-blue-400 rounded-2xl p-4 sm:p-5 text-center shadow-inner">
+          <div class="text-xs uppercase tracking-widest font-extrabold text-blue-500 mb-1">Customer pays with this phrase:</div>
+          <div id="quiz-prompt-text" class="font-display text-xl sm:text-2xl md:text-3xl font-bold text-slate-900 leading-snug">
+            I don't want to tell you about this problem
+          </div>
+          <div id="quiz-hint-text" class="hidden mt-2 text-xs sm:text-sm font-bold text-amber-700 bg-amber-100 inline-block px-3 py-1 rounded-full"></div>
+        </div>
+
+        <!-- 4 Multiple Choice Buttons -->
+        <div id="quiz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3"></div>
+
+        <div id="quiz-feedback" class="hidden text-center font-display font-bold text-base sm:text-lg py-1"></div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- START OVERLAY -->
+  <div id="start-overlay" class="fixed inset-0 z-50 bg-blue-950/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-sky-400 via-blue-500 to-blue-700 border-4 border-white rounded-[32px] max-w-md w-full p-6 sm:p-8 text-center shadow-2xl relative overflow-hidden">
+      <div class="text-6xl mb-2 animate-bob drop-shadow-lg">🍕</div>
+      <h1 class="font-display text-4xl sm:text-5xl font-bold text-yellow-300 title-stroke leading-tight mb-1">
+        PIZZA WORDS
+      </h1>
+      <div class="inline-block bg-red-500 text-white font-display font-bold px-4 py-1 rounded-full border-2 border-yellow-300 text-sm mb-4 shadow">
+        Lesson #12.2 • 51 Phrases
+      </div>
+      <p class="text-white/95 font-bold text-sm sm:text-base mb-5">
+        Bake delicious pizzas and serve hungry customers! No money needed — they pay with English &amp; Russian phrases!
+      </p>
+
+      <!-- Mode Selection -->
+      <div class="mb-5">
+        <div class="text-yellow-200 text-xs font-extrabold uppercase tracking-wider mb-2">Choose Mode</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="setMode('mixed')" id="start-mode-mixed" class="btn-arcade btn-yellow py-2 text-xs sm:text-sm">Mixed</button>
+          <button onclick="setMode('en-ru')" id="start-mode-en-ru" class="btn-arcade btn-blue py-2 text-xs sm:text-sm opacity-80">EN → RU</button>
+          <button onclick="setMode('ru-en')" id="start-mode-ru-en" class="btn-arcade btn-blue py-2 text-xs sm:text-sm opacity-80">RU → EN</button>
+        </div>
+      </div>
+
+      <button onclick="startGame()" class="btn-arcade btn-green w-full py-3.5 text-2xl tracking-wide">
+        ▶ PLAY NOW!
+      </button>
+    </div>
+  </div>
+
+  <!-- VICTORY OVERLAY -->
+  <div id="victory-overlay" class="hidden fixed inset-0 z-50 bg-blue-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-500 border-4 border-white rounded-[32px] max-w-md w-full p-6 sm:p-8 text-center shadow-2xl">
+      <div class="text-6xl mb-2 animate-bob">🏆</div>
+      <h2 class="font-display text-4xl font-bold text-white title-stroke mb-2">MASTER CHEF!</h2>
+      <p class="text-amber-950 font-extrabold text-base sm:text-lg mb-4">
+        You mastered all 51 phrases from Lesson #12.2! Отлично!
+      </p>
+      <div class="bg-white/90 rounded-2xl p-3 mb-5 flex justify-around font-display text-blue-900">
+        <div>
+          <div class="text-2xl font-bold" id="vic-sold">51</div>
+          <div class="text-xs text-slate-500 uppercase">Pizzas</div>
+        </div>
+        <div>
+          <div class="text-2xl font-bold" id="vic-streak">0</div>
+          <div class="text-xs text-slate-500 uppercase">Best Streak</div>
+        </div>
+      </div>
+      <button onclick="restartGame()" class="btn-arcade btn-green w-full py-3 text-xl">
+        🔄 Play Again
+      </button>
+    </div>
+  </div>
+
+  <!-- PHRASEBOOK MODAL -->
+  <div id="phrasebook-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-white border-4 border-blue-500 rounded-3xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="bg-blue-600 text-white px-5 py-3 flex items-center justify-between">
+        <div class="font-display font-bold text-xl">📖 Lesson #12.2 Phrasebook (51)</div>
+        <button onclick="closePhrasebook()" class="bg-white/20 hover:bg-white/30 rounded-full w-8 h-8 font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div id="phrasebook-list" class="p-4 overflow-y-auto custom-scroll flex flex-col gap-2"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. ALL 51 EXACT PHRASES FROM LESSON #12.2
+    // =========================================================================
+    const PHRASES = [
+      { id: 1, en: "I don't want to tell you about this problem", ru: "Я не хочу говорить тебе об этой проблеме" },
+      { id: 2, en: "They don't believe him", ru: "Они не верят ему" },
+      { id: 3, en: "She wants to live in another place", ru: "Она хочет жить в другом месте" },
+      { id: 4, en: "I don't want to do it right now", ru: "Я не хочу делать это прямо сейчас" },
+      { id: 5, en: "I love her", ru: "Я люблю ее" },
+      { id: 6, en: "I want to train more regularly", ru: "Я хочу тренироваться чаще" },
+      { id: 7, en: "These things don't interest me at all", ru: "Эти вещи вовсе не интересуют меня" },
+      { id: 8, en: "I see you really like English", ru: "Я вижу, тебе очень нравится английский" },
+      { id: 9, en: "My partner needs to solve this problem", ru: "Моему партнёру нужно решить эту проблему" },
+      { id: 10, en: "I want to know it", ru: "Я хочу знать это" },
+      { id: 11, en: "He has dollars", ru: "У него есть доллары" },
+      { id: 12, en: "She thinks money doesn't make people happy", ru: "Она думает, что деньги не делают людей счастливыми" },
+      { id: 13, en: "I don't want to play computer games", ru: "Я не хочу играть в компьютерные игры" },
+      { id: 14, en: "I'd like to drink a cup of tea", ru: "Я хотел бы выпить чашку чая" },
+      { id: 15, en: "I want a new computer", ru: "Я хочу новый компьютер" },
+      { id: 16, en: "I don't understand these people", ru: "Я не понимаю этих людей" },
+      { id: 17, en: "She likes this place", ru: "Ей нравится это место" },
+      { id: 18, en: "I'd like to become a businessman", ru: "Я хотел бы стать бизнесменом" },
+      { id: 19, en: "He has a good car", ru: "У него есть хорошая машина" },
+      { id: 20, en: "I really like this place", ru: "Мне очень нравится это место" },
+      { id: 21, en: "She does it very well", ru: "Она делает это очень хорошо" },
+      { id: 22, en: "He thinks money doesn't bring people happiness", ru: "Он думает, что деньги не приносят людям счастья" },
+      { id: 23, en: "He needs more money", ru: "Ему нужно больше денег" },
+      { id: 24, en: "I really like this playlist", ru: "Мне очень нравится этот плейлист" },
+      { id: 25, en: "He doesn't want to do it later", ru: "Он не хочет делать это позже" },
+      { id: 26, en: "I don't want to drink", ru: "Я не хочу пить" },
+      { id: 27, en: "Her boyfriend doesn't know about this problem", ru: "Её парень не знает об этой проблеме" },
+      { id: 28, en: "He doesn't want to read these books", ru: "Он не хочет читать эти книги" },
+      { id: 29, en: "He wants to read those books", ru: "Он хочет читать те книги" },
+      { id: 30, en: "I want to improve my English", ru: "Я хочу улучшить свой английский" },
+      { id: 31, en: "I need to solve that problem", ru: "Мне нужно решить ту проблему" },
+      { id: 32, en: "I want this dress", ru: "Я хочу это платье" },
+      { id: 33, en: "I need to solve these problems", ru: "Мне нужно решить эти проблемы" },
+      { id: 34, en: "I like this method", ru: "Мне нравится этот метод" },
+      { id: 35, en: "She doesn't play computer games", ru: "Она не играет в компьютерные игры" },
+      { id: 36, en: "We need to pay for it", ru: "Нам нужно за это заплатить" },
+      { id: 37, en: "She wants to see you right now", ru: "Она хочет видеть тебя прямо сейчас" },
+      { id: 38, en: "I need to speak English correctly", ru: "Мне нужно правильно говорить по-английски" },
+      { id: 39, en: "I like this playlist", ru: "Мне нравится этот плейлист" },
+      { id: 40, en: "All my friends think so", ru: "Все мои друзья так думают" },
+      { id: 41, en: "I really need to learn English as soon as possible", ru: "Мне действительно нужно выучить английский как можно скорее" },
+      { id: 42, en: "I know her", ru: "Я знаю ее" },
+      { id: 43, en: "I'd like to order it", ru: "Я хотел бы заказать это" },
+      { id: 44, en: "I want to speak English correctly", ru: "Я хочу говорить по-английски правильно" },
+      { id: 45, en: "Money doesn't attract him", ru: "Деньги его не привлекают" },
+      { id: 46, en: "I'd like to know English very well", ru: "Я хотел бы знать английский очень хорошо" },
+      { id: 47, en: "I don't know this person", ru: "Я не знаю этого человека" },
+      { id: 48, en: "My partner doesn't know him", ru: "Мой партнёр не знает его" },
+      { id: 49, en: "I need to speak English without any mistakes at all", ru: "Мне нужно говорить по-английски без единой ошибки" },
+      { id: 50, en: "I want a new flat / apartment", ru: "Я хочу новую квартиру" },
+      { id: 51, en: "Those things don't seem strange", ru: "Те вещи не кажутся странными" }
+    ];
+
+    // =========================================================================
+    // 2. WEB AUDIO SYNTHESIZED SOUND EFFECTS (No external URLs needed)
+    // =========================================================================
+    let audioCtx = null;
+    let soundEnabled = true;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTone(freq, type, duration, vol = 0.14, delay = 0) {
+      if (!soundEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function sfxPop() { playTone(480, 'sine', 0.1, 0.18); playTone(680, 'sine', 0.08, 0.12, 0.04); }
+    function sfxOvenDing() { playTone(1046, 'triangle', 0.45, 0.2); playTone(1318, 'triangle', 0.35, 0.12, 0.08); }
+    function sfxCorrect() {
+      playTone(523.25, 'triangle', 0.14, 0.18, 0);
+      playTone(659.25, 'triangle', 0.14, 0.18, 0.08);
+      playTone(783.99, 'triangle', 0.18, 0.18, 0.16);
+      playTone(1046.5, 'sine', 0.35, 0.2, 0.24);
+    }
+    function sfxWrong() {
+      playTone(210, 'sawtooth', 0.18, 0.12, 0);
+      playTone(170, 'sawtooth', 0.25, 0.12, 0.1);
+    }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+    }
+
+    // =========================================================================
+    // 3. GAME STATE
+    // =========================================================================
+    let gameMode = 'mixed'; // 'mixed' | 'en-ru' | 'ru-en'
+    let pizzaStep = 0; // 0: start, 1: dough, 2: sauce, 3: cheese, 4: toppings, 5: baked
+    let isBaking = false;
+    let soldCount = 0;
+    let streak = 0;
+    let bestStreak = 0;
+    let masteredIds = new Set();
+    let queue = [];
+    let currentPhrase = null;
+    let currentDirection = 'en-ru';
+    let quizLocked = false;
+    let currentCustomerPalette = null;
+
+    const CUSTOMER_PALETTES = [
+      { shirt: '#ef4444', hair: '#451a03', skin: '#ffdbac', name: 'Alex' },
+      { shirt: '#8b5cf6', hair: '#0f172a', skin: '#f1c27d', name: 'Maya' },
+      { shirt: '#0ea5e9', hair: '#b45309', skin: '#ffdbac', name: 'Leo' },
+      { shirt: '#10b981', hair: '#7c2d12', skin: '#e0ac69', name: 'Sofia' },
+      { shirt: '#f59e0b', hair: '#1e293b', skin: '#ffdbac', name: 'Sam' },
+      { shirt: '#ec4899', hair: '#713f12', skin: '#f1c27d', name: 'Nina' }
+    ];
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // =========================================================================
+    // 4. SVG GENERATORS (Pizza & Customers)
+    // =========================================================================
+    function renderPizzaSVG(stage) {
+      if (stage === 0) {
+        return `<svg viewBox="0 0 120 120" class="w-full h-full opacity-35">
+          <circle cx="60" cy="60" r="46" fill="none" stroke="#92400e" stroke-width="4" stroke-dasharray="10 8"/>
+          <text x="60" y="66" text-anchor="middle" font-size="14" font-weight="800" fill="#78350f">EMPTY</text>
+        </svg>`;
+      }
+      const isBaked = stage >= 5;
+      const crustColor = isBaked ? '#d97706' : '#f5deb3';
+      const crustStroke = isBaked ? '#92400e' : '#d6b98c';
+      const cheeseColor = isBaked ? '#facc15' : '#fef08a';
+
+      let layers = `<circle cx="60" cy="60" r="50" fill="${crustColor}" stroke="${crustStroke}" stroke-width="6"/>`;
+      if (stage >= 2) {
+        layers += `<circle cx="60" cy="60" r="41" fill="#dc2626"/>`;
+      }
+      if (stage >= 3) {
+        layers += `<circle cx="60" cy="60" r="37" fill="${cheeseColor}"/>`;
+        if (isBaked) {
+          layers += `<circle cx="42" cy="48" r="5" fill="#f59e0b" opacity="0.5"/>
+                     <circle cx="76" cy="54" r="6" fill="#f59e0b" opacity="0.45"/>
+                     <circle cx="58" cy="79" r="5" fill="#f59e0b" opacity="0.45"/>`;
+        }
+      }
+      if (stage >= 4) {
+        const pepCoords = [[44,42],[72,40],[40,68],[74,70],[60,55],[58,82],[60,34]];
+        pepCoords.forEach(([x,y]) => {
+          layers += `<circle cx="${x}" cy="${y}" r="7.5" fill="#b91c1c" stroke="#7f1d1d" stroke-width="1.5"/>
+                     <circle cx="${x-2}" cy="${y-2}" r="1.5" fill="#fca5a5"/>`;
+        });
+        const basilCoords = [[54,48],[68,62],[48,60]];
+        basilCoords.forEach(([x,y]) => {
+          layers += `<ellipse cx="${x}" cy="${y}" rx="6" ry="3.2" transform="rotate(-25 ${x} ${y})" fill="#16a34a" stroke="#14532d" stroke-width="1"/>`;
+        });
+      }
+      if (isBaked) {
+        layers += `<g stroke="#92400e" stroke-width="1.8" opacity="0.45">
+          <line x1="60" y1="12" x2="60" y2="108"/>
+          <line x1="12" y1="60" x2="108" y2="60"/>
+        </g>`;
+      }
+      return `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md animate-pop">${layers}</svg>`;
+    }
+
+    function renderCustomerSVG(p, happy = false) {
+      const eyes = happy
+        ? `<text x="36" y="45" font-size="14" text-anchor="middle">😍</text>`
+        : `<circle cx="30" cy="40" r="3" fill="#0f172a"/><circle cx="42" cy="40" r="3" fill="#0f172a"/>`;
+      const mouth = happy
+        ? `<path d="M 28 48 Q 36 58 44 48" stroke="#be123c" stroke-width="2.5" fill="#fb7185" stroke-linecap="round"/>`
+        : `<path d="M 30 50 Q 36 54 42 50" stroke="#78350f" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+      return `
+        <svg viewBox="0 0 72 92" class="w-full h-full">
+          <!-- Shadow -->
+          <ellipse cx="36" cy="86" rx="18" ry="5" fill="rgba(0,0,0,0.18)"/>
+          <!-- Legs -->
+          <rect x="24" y="68" width="9" height="17" rx="4" fill="#1e293b"/>
+          <rect x="39" y="68" width="9" height="17" rx="4" fill="#1e293b"/>
+          <!-- Body -->
+          <rect x="17" y="54" width="38" height="24" rx="12" fill="${p.shirt}" stroke="#ffffff" stroke-width="2.5"/>
+          <!-- Hair Back -->
+          <circle cx="36" cy="36" r="19" fill="${p.hair}"/>
+          <!-- Head -->
+          <circle cx="36" cy="40" r="16" fill="${p.skin}" stroke="#ffffff" stroke-width="2"/>
+          <!-- Hair Bangs -->
+          <path d="M 20 34 Q 36 18 52 34 Q 44 28 36 31 Q 28 28 20 34 Z" fill="${p.hair}"/>
+          ${happy ? `<text x="36" y="45" font-size="11" text-anchor="middle">❤️  ❤️</text>` : eyes}
+          ${mouth}
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 5. VISUAL EFFECTS (Popups, Steam, Confetti)
+    // =========================================================================
+    function spawnPopup(text, color = '#facc15', xPercent = 50, yPercent = 40) {
+      const layer = document.getElementById('popup-layer');
+      const el = document.createElement('div');
+      el.className = 'float-popup text-2xl sm:text-3xl';
+      el.style.color = color;
+      el.style.left = xPercent + '%';
+      el.style.top = yPercent + '%';
+      el.style.transform = 'translateX(-50%)';
+      el.textContent = text;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
+    }
+
+    function setSteam(containerId, active) {
+      const c = document.getElementById(containerId);
+      if (!c) return;
+      c.innerHTML = '';
+      if (!active) return;
+      for (let i = 0; i < 4; i++) {
+        const s = document.createElement('div');
+        s.className = 'steam-puff';
+        s.style.width = (10 + i * 3) + 'px';
+        s.style.height = (10 + i * 3) + 'px';
+        s.style.left = (15 + i * 18) + '%';
+        s.style.bottom = '0px';
+        s.style.animationDelay = (i * 0.25) + 's';
+        c.appendChild(s);
+      }
+    }
+
+    // Lightweight Confetti
+    function fireConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const pieces = [];
+      const colors = ['#facc15', '#ef4444', '#3b82f6', '#22c55e', '#f472b6', '#ffffff'];
+      for (let i = 0; i < 120; i++) {
+        pieces.push({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * canvas.height * 0.5,
+          w: 8 + Math.random() * 8,
+          h: 6 + Math.random() * 6,
+          vy: 3 + Math.random() * 4,
+          vx: (Math.random() - 0.5) * 4,
+          rot: Math.random() * 360,
+          vr: (Math.random() - 0.5) * 10,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        });
+      }
+      let frames = 0;
+      function tick() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot * Math.PI / 180);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 180) requestAnimationFrame(tick);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      tick();
+    }
+
+    // =========================================================================
+    // 6. MODE & START CONTROLS
+    // =========================================================================
+    function setMode(mode) {
+      gameMode = mode;
+      const labels = { 'mixed': 'Mode: Mixed', 'en-ru': 'Mode: EN → RU', 'ru-en': 'Mode: RU → EN' };
+      document.getElementById('btn-mode-toggle').textContent = labels[mode];
+      ['mixed', 'en-ru', 'ru-en'].forEach(m => {
+        const btn = document.getElementById('start-mode-' + m);
+        if (!btn) return;
+        if (m === mode) {
+          btn.className = 'btn-arcade btn-yellow py-2 text-xs sm:text-sm';
+        } else {
+          btn.className = 'btn-arcade btn-blue py-2 text-xs sm:text-sm opacity-80';
+        }
+      });
+    }
+
+    function cycleMode() {
+      const order = ['mixed', 'en-ru', 'ru-en'];
+      const next = order[(order.indexOf(gameMode) + 1) % order.length];
+      setMode(next);
+      sfxPop();
+    }
+
+    function startGame() {
+      initAudio();
+      sfxCorrect();
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('victory-overlay').classList.add('hidden');
+      soldCount = 0;
+      streak = 0;
+      bestStreak = 0;
+      masteredIds.clear();
+      queue = shuffle(PHRASES);
+      updateHUD();
+      nextCustomerTurn();
+    }
+
+    function restartGame() {
+      startGame();
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-sold').textContent = soldCount;
+      document.getElementById('hud-streak').textContent = streak;
+      document.getElementById('hud-mastered').textContent = masteredIds.size;
+    }
+
+    // =========================================================================
+    // 7. CUSTOMER & PIZZA MAKING FLOW
+    // =========================================================================
+    function nextCustomerTurn() {
+      if (queue.length === 0) {
+        // Check if victory
+        if (masteredIds.size >= PHRASES.length) {
+          document.getElementById('vic-sold').textContent = soldCount;
+          document.getElementById('vic-streak').textContent = bestStreak;
+          document.getElementById('victory-overlay').classList.remove('hidden');
+          fireConfetti();
+          return;
+        }
+        queue = shuffle(PHRASES.filter(p => !masteredIds.has(p.id)));
+      }
+
+      currentPhrase = queue[0];
+      pizzaStep = 0;
+      isBaking = false;
+      quizLocked = false;
+
+      // Customer walks in
+      currentCustomerPalette = CUSTOMER_PALETTES[Math.floor(Math.random() * CUSTOMER_PALETTES.length)];
+      const actor = document.getElementById('customer-actor');
+      document.getElementById('customer-sprite').innerHTML = renderCustomerSVG(currentCustomerPalette, false);
+      document.getElementById('customer-held-pizza').classList.add('hidden');
+      document.getElementById('customer-bubble').textContent = '🍕 Pizza please!';
+      document.getElementById('customer-bubble').className = 'mb-1 bg-white border-3 border-blue-500 rounded-2xl px-3 py-1 shadow-md text-xs sm:text-sm font-extrabold text-blue-900 whitespace-nowrap animate-pop';
+
+      // Reset offscreen right then slide to center
+      actor.style.transition = 'none';
+      actor.style.left = '108%';
+      void actor.offsetWidth;
+      actor.style.transition = 'left 0.8s cubic-bezier(0.25, 0.9, 0.35, 1)';
+      actor.style.left = '44%';
+
+      // Show make pizza phase
+      document.getElementById('phase-make').classList.remove('hidden');
+      document.getElementById('phase-quiz').classList.add('hidden');
+      document.getElementById('phase-quiz').classList.remove('flex');
+      document.getElementById('bake-progress-text').textContent = '';
+      setSteam('oven-steam-container', false);
+      setSteam('prep-steam', false);
+      document.getElementById('prep-steam').classList.add('hidden');
+      refreshPizzaUI();
+    }
+
+    function refreshPizzaUI() {
+      const svg = renderPizzaSVG(pizzaStep);
+      document.getElementById('prep-pizza-svg').innerHTML = svg;
+      document.getElementById('counter-pizza-svg').innerHTML = pizzaStep > 0 ? svg : '';
+
+      const messages = [
+        'Tap Dough to start!',
+        'Now add Tomato Sauce!',
+        'Sprinkle melted Cheese!',
+        'Add Pepperoni & Basil!',
+        'Put it in the Oven!',
+        'Hot & Fresh! Ready!'
+      ];
+      document.getElementById('prep-status-badge').textContent = messages[pizzaStep] || messages[5];
+      document.getElementById('step-counter').textContent = `Step ${Math.min(pizzaStep + 1, 5)} / 5`;
+
+      for (let i = 0; i < 5; i++) {
+        const btn = document.getElementById('step-btn-' + i);
+        if (i === pizzaStep && !isBaking) {
+          btn.disabled = false;
+          btn.classList.remove('opacity-45', 'cursor-not-allowed');
+          btn.classList.add('ring-4', 'ring-yellow-300', 'scale-[1.03]');
+        } else {
+          btn.disabled = true;
+          btn.classList.add('opacity-45', 'cursor-not-allowed');
+          btn.classList.remove('ring-4', 'ring-yellow-300', 'scale-[1.03]');
+        }
+      }
+    }
+
+    function handleNextStepClick() {
+      if (isBaking || pizzaStep >= 5) return;
+      doPizzaStep(pizzaStep);
+    }
+
+    function doPizzaStep(stepIdx) {
+      if (stepIdx !== pizzaStep || isBaking) return;
+      sfxPop();
+
+      if (stepIdx < 4) {
+        pizzaStep++;
+        refreshPizzaUI();
+      } else if (stepIdx === 4) {
+        // Bake in oven (~0.9s)
+        isBaking = true;
+        document.getElementById('bake-progress-text').textContent = '🔥 Baking...';
+        setSteam('oven-steam-container', true);
+        setSteam('prep-steam', true);
+        document.getElementById('prep-steam').classList.remove('hidden');
+
+        setTimeout(() => {
+          isBaking = false;
+          pizzaStep = 5;
+          sfxOvenDing();
+          refreshPizzaUI();
+          spawnPopup('HOT & READY! 🍕', '#f97316', 32, 32);
+          document.getElementById('bake-progress-text').textContent = '✅ Baked!';
+          setTimeout(openQuizPhase, 550);
+        }, 850);
+      }
+    }
+
+    // =========================================================================
+    // 8. PHRASE QUIZ ("PAY WITH ENGLISH PHRASE")
+    // =========================================================================
+    function openQuizPhase() {
+      document.getElementById('phase-make').classList.add('hidden');
+      const quizEl = document.getElementById('phase-quiz');
+      quizEl.classList.remove('hidden');
+      quizEl.classList.add('flex');
+
+      // Determine direction
+      if (gameMode === 'mixed') {
+        currentDirection = Math.random() < 0.5 ? 'en-ru' : 'ru-en';
+      } else {
+        currentDirection = gameMode;
+      }
+
+      document.getElementById('quiz-dir-badge').textContent = currentDirection === 'en-ru' ? 'EN → RU' : 'RU → EN';
+      document.getElementById('quiz-phrase-num').textContent = `Phrase #${currentPhrase.id}`;
+      document.getElementById('quiz-hint-text').classList.add('hidden');
+      document.getElementById('quiz-feedback').classList.add('hidden');
+
+      const promptText = currentDirection === 'en-ru' ? currentPhrase.en : currentPhrase.ru;
+      const correctAns = currentDirection === 'en-ru' ? currentPhrase.ru : currentPhrase.en;
+
+      document.getElementById('quiz-prompt-text').textContent = promptText;
+      document.getElementById('customer-bubble').textContent = '💬 Translate to pay!';
+
+      // Pick 3 unique distractors
+      const others = shuffle(PHRASES.filter(p => p.id !== currentPhrase.id)).slice(0, 3);
+      const options = shuffle([currentPhrase, ...others]);
+
+      const optContainer = document.getElementById('quiz-options');
+      optContainer.innerHTML = '';
+      options.forEach(opt => {
+        const label = currentDirection === 'en-ru' ? opt.ru : opt.en;
+        const btn = document.createElement('button');
+        btn.className = 'btn-arcade bg-white hover:bg-blue-50 text-slate-800 border-3 border-blue-300 shadow-[0_4px_0_#93c5fd] p-3 text-left text-sm sm:text-base font-extrabold leading-snug rounded-2xl transition';
+        btn.textContent = label;
+        btn.onclick = () => checkAnswer(opt.id === currentPhrase.id, btn, correctAns);
+        optContainer.appendChild(btn);
+      });
+    }
+
+    function toggleHint() {
+      const hintEl = document.getElementById('quiz-hint-text');
+      const ans = currentDirection === 'en-ru' ? currentPhrase.ru : currentPhrase.en;
+      const words = ans.split(' ');
+      hintEl.textContent = `Starts with: "${words.slice(0, Math.min(2, words.length)).join(' ')}..."`;
+      hintEl.classList.toggle('hidden');
+      sfxPop();
+    }
+
+    function checkAnswer(isCorrect, clickedBtn, correctText) {
+      if (quizLocked) return;
+      quizLocked = true;
+      const fb = document.getElementById('quiz-feedback');
+      const allBtns = Array.from(document.querySelectorAll('#quiz-options button'));
+
+      if (isCorrect) {
+        sfxCorrect();
+        clickedBtn.className = 'btn-arcade btn-green p-3 text-left text-sm sm:text-base font-extrabold leading-snug rounded-2xl';
+        fb.textContent = 'Отлично! Thank you for the pizza! 🎉';
+        fb.className = 'text-center font-display font-bold text-base sm:text-lg py-1 text-emerald-600 animate-pop';
+        fb.classList.remove('hidden');
+
+        // Update stats & queue
+        soldCount++;
+        streak++;
+        if (streak > bestStreak) bestStreak = streak;
+        masteredIds.add(currentPhrase.id);
+        queue.shift();
+        updateHUD();
+
+        // Happy customer grabs pizza and walks out
+        document.getElementById('customer-sprite').innerHTML = renderCustomerSVG(currentCustomerPalette, true);
+        document.getElementById('customer-bubble').textContent = currentDirection === 'en-ru' ? 'Спасибо! ❤️' : 'Thank you! ❤️';
+        document.getElementById('customer-bubble').className = 'mb-1 bg-emerald-100 border-3 border-emerald-500 rounded-2xl px-3 py-1 shadow-md text-xs sm:text-sm font-extrabold text-emerald-900 whitespace-nowrap animate-pop';
+
+        const held = document.getElementById('customer-held-pizza');
+        held.innerHTML = renderPizzaSVG(5);
+        held.classList.remove('hidden');
+        document.getElementById('counter-pizza-svg').innerHTML = '';
+
+        spawnPopup('+1 Pizza! 🍕', '#facc15', 52, 26);
+        spawnPopup('Отлично!', '#22c55e', 65, 42);
+
+        setTimeout(() => {
+          const actor = document.getElementById('customer-actor');
+          actor.style.left = '-25%';
+        }, 650);
+
+        setTimeout(() => {
+          nextCustomerTurn();
+        }, 1650);
+
+      } else {
+        sfxWrong();
+        streak = 0;
+        updateHUD();
+        clickedBtn.classList.add('animate-shake');
+        clickedBtn.className = 'btn-arcade btn-red p-3 text-left text-sm sm:text-base font-extrabold leading-snug rounded-2xl animate-shake';
+
+        // Highlight the correct option
+        allBtns.forEach(b => {
+          if (b.textContent === correctText) {
+            b.className = 'btn-arcade btn-green p-3 text-left text-sm sm:text-base font-extrabold leading-snug rounded-2xl';
+          }
+        });
+
+        fb.textContent = 'Almost! We will practice this phrase again!';
+        fb.className = 'text-center font-display font-bold text-base sm:text-lg py-1 text-red-600';
+        fb.classList.remove('hidden');
+
+        // Move phrase back into queue to review again
+        const missed = queue.shift();
+        const insertAt = Math.min(queue.length, 3);
+        queue.splice(insertAt, 0, missed);
+
+        setTimeout(() => {
+          quizLocked = false;
+          nextCustomerTurn();
+        }, 2100);
+      }
+    }
+
+    // =========================================================================
+    // 9. PHRASEBOOK MODAL
+    // =========================================================================
+    function openPhrasebook() {
+      const list = document.getElementById('phrasebook-list');
+      list.innerHTML = PHRASES.map(p => {
+        const done = masteredIds.has(p.id);
+        return `
+          <div class="flex items-start justify-between gap-3 p-2.5 rounded-xl border-2 ${done ? 'bg-emerald-50 border-emerald-300' : 'bg-amber-50/60 border-amber-200'}">
+            <div>
+              <div class="font-extrabold text-blue-900 text-sm"><span class="text-slate-400 mr-1">${p.id}.</span>${p.en}</div>
+              <div class="text-slate-700 font-bold text-xs sm:text-sm">${p.ru}</div>
+            </div>
+            <span class="text-lg shrink-0">${done ? '✅' : '🍕'}</span>
+          </div>
+        `;
+      }).join('');
+      document.getElementById('phrasebook-modal').classList.remove('hidden');
+    }
+
+    function closePhrasebook() {
+      document.getElementById('phrasebook-modal').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
