@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STRIKE &amp; LEARN: Lesson 13.1</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #0c0f14;
+      font-family: 'Inter', sans-serif; color: #f1f5f9;
+    }
+    canvas#gameCanvas {
+      display: block; width: 100%; height: 100%;
+    }
+    .font-mono-tac { font-family: 'JetBrains Mono', monospace; }
+    .tac-panel {
+      background: rgba(11, 16, 24, 0.78);
+      border: 1px solid rgba(251, 191, 36, 0.28);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+    }
+    .tac-panel-emerald {
+      background: rgba(6, 24, 20, 0.82);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      backdrop-filter: blur(8px);
+    }
+    .floating-tag {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+      max-width: 240px;
+      text-align: center;
+      transition: opacity 0.1s linear;
+      z-index: 15;
+    }
+    .damage-vignette {
+      position: fixed; inset: 0; pointer-events: none; z-index: 12;
+      box-shadow: inset 0 0 120px 40px rgba(239, 68, 68, 0.0);
+      transition: box-shadow 0.18s ease-out;
+    }
+    .damage-vignette.active {
+      box-shadow: inset 0 0 120px 40px rgba(239, 68, 68, 0.65);
+    }
+    .pickup-flash {
+      position: fixed; inset: 0; pointer-events: none; z-index: 12;
+      box-shadow: inset 0 0 100px 30px rgba(16, 185, 129, 0.0);
+      transition: box-shadow 0.25s ease-out;
+    }
+    .pickup-flash.active {
+      box-shadow: inset 0 0 100px 30px rgba(16, 185, 129, 0.55);
+    }
+    /* Custom scrollbar for review modal */
+    .tac-scroll::-webkit-scrollbar { width: 6px; }
+    .tac-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    .tac-scroll::-webkit-scrollbar-thumb { background: rgba(251, 191, 36, 0.5); border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Screen Vignettes -->
+  <div id="damageVignette" class="damage-vignette"></div>
+  <div id="pickupFlash" class="pickup-flash"></div>
+
+  <!-- 3D-to-2D Projected Labels Container -->
+  <div id="labelsLayer" class="fixed inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+  <!-- Dynamic Crosshair -->
+  <div id="crosshair" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none z-20 hidden">
+    <!-- Classic Crosshair -->
+    <svg id="crosshairSvg" width="44" height="44" viewBox="0 0 44 44" class="transition-transform duration-75">
+      <line x1="22" y1="6" x2="22" y2="16" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+      <line x1="22" y1="28" x2="22" y2="38" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+      <line x1="6" y1="22" x2="16" y2="22" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+      <line x1="28" y1="22" x2="38" y2="22" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="22" cy="22" r="1.8" fill="#10b981"/>
+    </svg>
+    <!-- Hitmarker overlay -->
+    <svg id="hitmarkerSvg" width="44" height="44" viewBox="0 0 44 44" class="absolute inset-0 opacity-0 transition-opacity duration-75">
+      <line x1="12" y1="12" x2="18" y2="18" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="32" y1="12" x2="26" y2="18" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="12" y1="32" x2="18" y2="26" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+      <line x1="32" y1="32" x2="26" y2="26" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+    </svg>
+  </div>
+
+  <!-- Active HUD -->
+  <div id="hud" class="fixed inset-0 pointer-events-none z-20 hidden">
+    <!-- Top Left: Mini Radar -->
+    <div class="absolute top-4 left-4 flex flex-col gap-2">
+      <div class="tac-panel rounded-xl p-1.5 relative w-32 h-32 sm:w-36 sm:h-36">
+        <canvas id="radarCanvas" width="144" height="144" class="w-full h-full rounded-lg"></canvas>
+        <div class="absolute bottom-2 left-2.5 text-[9px] font-mono-tac uppercase tracking-widest text-amber-400/90">DUST-13</div>
+      </div>
+      <div class="tac-panel rounded-lg px-2.5 py-1 flex items-center gap-2 text-[11px] font-mono-tac">
+        <span class="w-2 h-2 rounded-full bg-red-500"></span><span class="text-slate-300">BOT</span>
+        <span class="w-2 h-2 rounded-sm bg-amber-400 ml-1"></span><span class="text-slate-300">INTEL</span>
+      </div>
+    </div>
+
+    <!-- Top Center: Russian Target Prompt -->
+    <div class="absolute top-4 left-1/2 -translate-x-1/2 w-[92%] max-w-xl">
+      <div class="tac-panel rounded-xl px-4 py-2.5 text-center border-amber-400/50">
+        <div class="flex items-center justify-center gap-2 mb-0.5">
+          <span class="text-[10px] font-mono-tac uppercase tracking-widest text-amber-400">TARGET INTEL</span>
+          <span id="waveBadge" class="text-[10px] font-mono-tac px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">WAVE 1</span>
+          <span id="modeBadge" class="text-[10px] font-mono-tac px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300">PLAY</span>
+        </div>
+        <div id="promptRu" class="text-base sm:text-xl font-bold text-white leading-tight drop-shadow">
+          Loading mission...
+        </div>
+        <div id="promptHint" class="text-[11px] text-slate-300/90 mt-1">
+          Eliminate enemies &amp; pick up the matching <span class="text-amber-300 font-semibold">English Box</span> (<span class="font-mono-tac text-emerald-300">E</span> or walk close)
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Right: Score / Streak / Review -->
+    <div class="absolute top-4 right-4 flex flex-col items-end gap-2">
+      <div class="tac-panel rounded-xl px-3.5 py-2 flex items-center gap-4">
+        <div class="text-right">
+          <div class="text-[10px] font-mono-tac text-slate-400 uppercase">Score</div>
+          <div id="scoreVal" class="text-lg font-extrabold font-mono-tac text-amber-400 leading-none">0</div>
+        </div>
+        <div class="w-px h-7 bg-slate-600/50"></div>
+        <div class="text-right">
+          <div class="text-[10px] font-mono-tac text-slate-400 uppercase">Streak</div>
+          <div id="streakVal" class="text-lg font-extrabold font-mono-tac text-emerald-400 leading-none">0</div>
+        </div>
+        <div class="w-px h-7 bg-slate-600/50"></div>
+        <div class="text-right">
+          <div class="text-[10px] font-mono-tac text-slate-400 uppercase">Mastered</div>
+          <div id="masteredVal" class="text-lg font-extrabold font-mono-tac text-sky-400 leading-none">0/50</div>
+        </div>
+      </div>
+      <div class="flex gap-2 text-[11px] font-mono-tac">
+        <span class="tac-panel rounded-lg px-2 py-1 text-slate-300">[ESC] Menu</span>
+        <span class="tac-panel rounded-lg px-2 py-1 text-amber-300">[TAB] Review</span>
+      </div>
+    </div>
+
+    <!-- Center-Bottom: Confirm / Feedback Toast -->
+    <div id="feedbackBanner" class="absolute bottom-24 left-1/2 -translate-x-1/2 w-[90%] max-w-lg opacity-0 transition-all duration-200 translate-y-2">
+      <div id="feedbackBox" class="tac-panel-emerald rounded-xl px-4 py-3 text-center">
+        <div id="feedbackTitle" class="text-xs font-mono-tac uppercase tracking-widest text-emerald-400 font-bold mb-1">INTEL CONFIRMED</div>
+        <div id="feedbackEn" class="text-base font-bold text-white"></div>
+        <div id="feedbackRu" class="text-xs text-slate-200 mt-0.5"></div>
+        <div id="feedbackGt" class="text-[11px] text-amber-300/90 mt-0.5 italic"></div>
+      </div>
+    </div>
+
+    <!-- Pickup Prompt -->
+    <div id="interactPrompt" class="absolute bottom-36 left-1/2 -translate-x-1/2 hidden">
+      <div class="bg-emerald-500/90 text-slate-950 font-bold font-mono-tac text-xs px-3 py-1.5 rounded-lg shadow-lg border border-emerald-200">
+        PRESS [E] OR SHOOT TO PICK UP
+      </div>
+    </div>
+
+    <!-- Bottom Left: HP & Armor -->
+    <div class="absolute bottom-4 left-4 tac-panel rounded-xl px-4 py-2.5 flex items-center gap-4 min-w-[190px]">
+      <div>
+        <div class="flex items-baseline gap-1.5">
+          <span class="text-[11px] font-mono-tac text-slate-400">HP</span>
+          <span id="hpVal" class="text-2xl font-black font-mono-tac text-white leading-none">100</span>
+        </div>
+        <div class="w-28 h-2 bg-slate-800 rounded-full overflow-hidden mt-1.5">
+          <div id="hpBar" class="h-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-all duration-150" style="width: 100%"></div>
+        </div>
+      </div>
+      <div class="w-px h-8 bg-slate-600/50"></div>
+      <div>
+        <div class="text-[10px] font-mono-tac text-slate-400">KILLS</div>
+        <div id="killsVal" class="text-xl font-bold font-mono-tac text-amber-400 leading-none">0</div>
+      </div>
+    </div>
+
+    <!-- Bottom Right: Weapon & Ammo -->
+    <div class="absolute bottom-4 right-4 tac-panel rounded-xl px-4 py-2.5 text-right min-w-[175px]">
+      <div class="text-[10px] font-mono-tac uppercase tracking-widest text-amber-400">AK-13 TACTICAL</div>
+      <div class="flex items-baseline justify-end gap-1 mt-0.5">
+        <span id="ammoVal" class="text-2xl font-black font-mono-tac text-white leading-none">30</span>
+        <span class="text-slate-400 font-mono-tac text-sm">/</span>
+        <span id="reserveVal" class="text-sm font-mono-tac text-slate-300">90</span>
+      </div>
+      <div id="reloadHint" class="text-[10px] font-mono-tac text-slate-400 mt-0.5">[R] RELOAD &bull; [LMB] FIRE</div>
+    </div>
+
+    <!-- Controls Reminder (small bottom center) -->
+    <div class="hidden md:flex absolute bottom-4 left-1/2 -translate-x-1/2 items-center gap-2 text-[10px] font-mono-tac text-slate-300/80 tac-panel rounded-lg px-3 py-1">
+      <span>WASD Move</span>&bull;<span>Mouse Aim</span>&bull;<span>LMB Shoot</span>&bull;<span>E Pick Box</span>&bull;<span>R Reload</span>
+    </div>
+  </div>
+
+  <!-- START SCREEN -->
+  <div id="startScreen" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-gradient-to-b from-slate-950/75 via-slate-950/55 to-slate-950/85 backdrop-blur-sm">
+    <div class="tac-panel rounded-2xl max-w-2xl w-full p-6 sm:p-8 border-amber-400/40">
+      <div class="flex items-center gap-2 mb-2">
+        <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-400 text-[11px] font-mono-tac font-bold tracking-widest">LESSON 13.1</span>
+        <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[11px] font-mono-tac font-bold tracking-widest">50 SENTENCES</span>
+      </div>
+      <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-white">
+        STRIKE <span class="text-amber-400">&amp;</span> LEARN
+      </h1>
+      <p class="text-slate-300 mt-2 text-sm sm:text-base">
+        Tactical 3D FPS trainer inspired by Dust II. Eliminate enemy bots, read the Russian intel prompt, and pick up the matching English supply box.
+      </p>
+
+      <!-- Mode Selector -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-6">
+        <button id="btnModeQuick" class="text-left p-4 rounded-xl border-2 border-amber-400 bg-amber-500/15 hover:bg-amber-500/25 transition">
+          <div class="text-xs font-mono-tac uppercase text-amber-400 font-bold">Mode 01</div>
+          <div class="text-lg font-extrabold text-white mt-0.5">Quick Play (Combat)</div>
+          <div class="text-xs text-slate-300 mt-1">Bots patrol and fire back. Eliminate enemies to clear the area and pick up the right Intel Box!</div>
+        </button>
+        <button id="btnModeRange" class="text-left p-4 rounded-xl border border-slate-600/70 bg-slate-800/50 hover:bg-slate-700/60 transition">
+          <div class="text-xs font-mono-tac uppercase text-emerald-400 font-bold">Mode 02</div>
+          <div class="text-lg font-extrabold text-white mt-0.5">Classic Range Mode</div>
+          <div class="text-xs text-slate-300 mt-1">Enemies don't shoot back. Focus on fast aim, shooting crates, and mastering all 50 sentences.</div>
+        </button>
+      </div>
+
+      <!-- Quick Settings -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5 text-xs">
+        <label class="flex items-center justify-between tac-panel rounded-lg px-3 py-2 cursor-pointer">
+          <span class="text-slate-200">Auto-Pickup</span>
+          <input id="chkAutoPickup" type="checkbox" checked class="accent-emerald-400 w-4 h-4">
+        </label>
+        <label class="flex items-center justify-between tac-panel rounded-lg px-3 py-2 cursor-pointer">
+          <span class="text-slate-200">Sound Effects</span>
+          <input id="chkAudio" type="checkbox" checked class="accent-amber-400 w-4 h-4">
+        </label>
+        <button id="btnOpenReviewFromStart" class="tac-panel rounded-lg px-3 py-2 text-amber-300 hover:text-amber-200 font-semibold text-center">
+          Review 50 Sentences
+        </button>
+      </div>
+
+      <div class="mt-6 flex flex-col sm:flex-row gap-3">
+        <button id="btnPlay" class="flex-1 py-3.5 px-6 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 font-black text-lg tracking-wide shadow-lg shadow-amber-500/25 transition">
+          DEPLOY &amp; PLAY
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-400 text-center mt-3 font-mono-tac">
+        Controls: WASD Move &bull; Mouse Look &bull; Left Click Shoot &bull; E Pick Box &bull; R Reload &bull; TAB Review
+      </p>
+    </div>
+  </div>
+
+  <!-- PAUSE / MENU SCREEN -->
+  <div id="pauseScreen" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
+    <div class="tac-panel rounded-2xl max-w-md w-full p-6 border-amber-400/40">
+      <h2 class="text-2xl font-black text-white tracking-tight">TACTICAL MENU</h2>
+      <p class="text-xs text-slate-400 font-mono-tac uppercase mt-0.5">Paused &bull; Lesson 13.1</p>
+
+      <div class="space-y-4 mt-5">
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Mouse Sensitivity</span>
+            <span id="sensLabel" class="font-mono-tac text-amber-400">1.0x</span>
+          </div>
+          <input id="sensSlider" type="range" min="0.3" max="2.5" step="0.1" value="1.0" class="w-full accent-amber-400">
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-300">Crosshair Style</span>
+          <select id="crosshairSelect" class="bg-slate-800 border border-slate-600 rounded-lg px-2.5 py-1 text-xs text-white font-mono-tac">
+            <option value="classic">Classic Cross</option>
+            <option value="dot">Precision Dot</option>
+            <option value="circle">Tactical Circle</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-300">Audio Mute</span>
+          <button id="btnMuteToggle" class="px-3 py-1 rounded-lg text-xs font-mono-tac bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+            SOUND: ON
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs text-slate-300">Auto-Pickup Crate</span>
+          <input id="chkAutoPickupPause" type="checkbox" checked class="accent-emerald-400 w-4 h-4">
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 mt-6">
+        <button id="btnResume" class="py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm">RESUME</button>
+        <button id="btnOpenReviewFromPause" class="py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">REVIEW (50)</button>
+      </div>
+      <button id="btnRestart" class="w-full mt-3 py-2 rounded-xl border border-slate-600 text-slate-300 hover:bg-slate-800 text-xs font-mono-tac">
+        RESTART MISSION
+      </button>
+    </div>
+  </div>
+
+  <!-- REVIEW & PROGRESS OVERLAY -->
+  <div id="reviewScreen" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+    <div class="tac-panel rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col overflow-hidden border-amber-400/40">
+      <div class="p-5 border-b border-slate-700/70 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black text-white">LESSON 13.1 &bull; PROGRESS &amp; REVIEW</h2>
+          <p class="text-xs text-slate-400 font-mono-tac mt-0.5">All 50 sentences &bull; Mastery tracking</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnFilterAll" class="px-3 py-1.5 rounded-lg text-xs font-mono-tac bg-amber-400 text-slate-950 font-bold">ALL (50)</button>
+          <button id="btnFilterMissed" class="px-3 py-1.5 rounded-lg text-xs font-mono-tac bg-slate-800 text-slate-300 hover:bg-slate-700">MISSED</button>
+          <button id="btnFilterMastered" class="px-3 py-1.5 rounded-lg text-xs font-mono-tac bg-slate-800 text-slate-300 hover:bg-slate-700">MASTERED</button>
+          <button id="btnCloseReview" class="px-3 py-1.5 rounded-lg text-xs font-mono-tac bg-emerald-500 text-slate-950 font-bold ml-2">CLOSE</button>
+        </div>
+      </div>
+
+      <!-- Summary Stats -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 px-5 py-3 bg-slate-900/60 border-b border-slate-800 text-center">
+        <div>
+          <div class="text-[10px] font-mono-tac text-slate-400">SCORE</div>
+          <div id="revScore" class="text-lg font-black text-amber-400 font-mono-tac">0</div>
+        </div>
+        <div>
+          <div class="text-[10px] font-mono-tac text-slate-400">ACCURACY</div>
+          <div id="revAcc" class="text-lg font-black text-emerald-400 font-mono-tac">0%</div>
+        </div>
+        <div>
+          <div class="text-[10px] font-mono-tac text-slate-400">BEST STREAK</div>
+          <div id="revBestStreak" class="text-lg font-black text-sky-400 font-mono-tac">0</div>
+        </div>
+        <div>
+          <div class="text-[10px] font-mono-tac text-slate-400">MASTERED</div>
+          <div id="revMastered" class="text-lg font-black text-white font-mono-tac">0/50</div>
+        </div>
+      </div>
+
+      <!-- List -->
+      <div id="reviewList" class="p-4 overflow-y-auto tac-scroll space-y-2 flex-1"></div>
+    </div>
+  </div>
+
+  <!-- GAME OVER OVERLAY -->
+  <div id="gameOverScreen" class="fixed inset-0 z-30 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div class="tac-panel rounded-2xl max-w-md w-full p-6 text-center border-red-500/40">
+      <div class="text-xs font-mono-tac uppercase tracking-widest text-red-400 font-bold">MISSION FAILED</div>
+      <h2 class="text-3xl font-black text-white mt-1">ELIMINATED</h2>
+      <div class="grid grid-cols-3 gap-2 my-5">
+        <div class="bg-slate-800/70 rounded-xl p-3">
+          <div class="text-[10px] font-mono-tac text-slate-400">SCORE</div>
+          <div id="goScore" class="text-xl font-black text-amber-400 font-mono-tac">0</div>
+        </div>
+        <div class="bg-slate-800/70 rounded-xl p-3">
+          <div class="text-[10px] font-mono-tac text-slate-400">KILLS</div>
+          <div id="goKills" class="text-xl font-black text-emerald-400 font-mono-tac">0</div>
+        </div>
+        <div class="bg-slate-800/70 rounded-xl p-3">
+          <div class="text-[10px] font-mono-tac text-slate-400">MASTERED</div>
+          <div id="goMastered" class="text-xl font-black text-sky-400 font-mono-tac">0</div>
+        </div>
+      </div>
+      <div class="flex gap-3">
+        <button id="btnGoReview" class="flex-1 py-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">REVIEW</button>
+        <button id="btnGoRetry" class="flex-1 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm">TRY AGAIN</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // LESSON 13.1 DATA — ALL 50 SENTENCES
+    // =========================================================================
+    const LESSON_DATA = [
+      { id: 1, en: "He has so many problems", ru: "У него есть много проблем", gt: "У него так много проблем" },
+      { id: 2, en: "She often goes to the park", ru: "Она часто ходит в парк", gt: "Она часто ходит в парк." },
+      { id: 3, en: "She needs to go home", ru: "Ей нужно пойти домой", gt: "Ей нужно идти домой." },
+      { id: 4, en: "She has interesting ideas", ru: "У нее есть интересные идеи", gt: "У неё интересные идеи." },
+      { id: 5, en: "This thing doesn't interest me at all", ru: "Эта вещь вовсе не интересует меня", gt: "Меня это совершенно не интересует." },
+      { id: 6, en: "They don't believe us", ru: "Они не верят в нас", gt: "Они нам не верят" },
+      { id: 7, en: "I'd like to become a manager", ru: "Я хотел бы стать менеджером", gt: "Я хотел бы стать менеджером." },
+      { id: 8, en: "I'd like to discuss it with you", ru: "Я хотел бы обсудить это с тобой", gt: "Я хотел бы обсудить это с вами." },
+      { id: 9, en: "They know everything", ru: "Они знают всё", gt: "Они всё знают" },
+      { id: 10, en: "His girlfriend knows everything", ru: "Его девушка знает всё", gt: "Его девушка всё знает." },
+      { id: 11, en: "I don't order food there", ru: "Я не заказываю еду там", gt: "Я там еду не заказываю." },
+      { id: 12, en: "I need to do it", ru: "Мне это нужно", gt: "Мне нужно это сделать." },
+      { id: 13, en: "It happens from time to time", ru: "Это происходит время от времени", gt: "Такое случается время от времени." },
+      { id: 14, en: "My sister doesn't want to do it later. She wants to do it right now", ru: "Моя сестра не хочет сделать это позже. Она хочет сделать это прямо сейчас.", gt: "Моя сестра не хочет делать это позже. Она хочет сделать это прямо сейчас." },
+      { id: 15, en: "I'd like to have more practice", ru: "Я хотел бы иметь больше практики", gt: "Я бы хотел больше практиковаться." },
+      { id: 16, en: "I think you need to work more", ru: "Я думаю ты должен работать больше", gt: "Думаю, тебе нужно больше работать." },
+      { id: 17, en: "I usually like this channel", ru: "Мне обычно нравится этот канал", gt: "Мне обычно нравится этот канал." },
+      { id: 18, en: "My friend needs your advice right now", ru: "Моему другу нужен твой совет прямо сейчас", gt: "Моему другу сейчас нужен твой совет." },
+      { id: 19, en: "I love you", ru: "Я тебя люблю", gt: "Я тебя люблю" },
+      { id: 20, en: "My friend doesn't agree with me", ru: "Мой друг не согласен со мной", gt: "Мой друг со мной не согласен." },
+      { id: 21, en: "My friend doesn't like this idea", ru: "Моему другу не нравится эта идея", gt: "Моему другу эта идея не нравится." },
+      { id: 22, en: "I really need to know it", ru: "Мне реально нужно это знать", gt: "Мне действительно нужно это знать." },
+      { id: 23, en: "They sometimes play computer games", ru: "Они иногда играют в компьютерные игры", gt: "Иногда они играют в компьютерные игры." },
+      { id: 24, en: "I don't believe you", ru: "Я не верю тебе", gt: "Я тебе не верю" },
+      { id: 25, en: "His offer seems so good", ru: "Его предложение кажется таким хорошим", gt: "Его предложение кажется таким выгодным." },
+      { id: 26, en: "You always say it", ru: "Ты всегда это говоришь", gt: "Ты всегда это говоришь" },
+      { id: 27, en: "They need it", ru: "Им это нужно", gt: "Им это нужно" },
+      { id: 28, en: "I don't believe them", ru: "Я не верю им", gt: "Я им не верю" },
+      { id: 29, en: "She always does it on time", ru: "Она всегда делает это вовремя", gt: "Она всегда делает это вовремя." },
+      { id: 30, en: "I don't want to think about it", ru: "Я не хочу думать об этом", gt: "Я не хочу об этом думать." },
+      { id: 31, en: "I need it", ru: "Мне это нужно", gt: "мне это нужно" },
+      { id: 32, en: "My friend doesn't think so", ru: "Мой друг так не думает", gt: "Мой друг так не считает." },
+      { id: 33, en: "It doesn't help me", ru: "Это не помогает мне", gt: "Это мне не помогает." },
+      { id: 34, en: "That method doesn't work. This method really works", ru: "Тот метод не работает. Этот метод реально работает.", gt: "Этот метод не работает. А вот этот метод действительно работает." },
+      { id: 35, en: "She doesn't tell me these things", ru: "Она не говорит мне эти вещи", gt: "Она мне этого не рассказывает." },
+      { id: 36, en: "I usually come home early", ru: "Я обычно прихожу домой рано", gt: "Я обычно возвращаюсь домой рано." },
+      { id: 37, en: "My friend doesn't try to do it", ru: "Мой друг не пытается сделать это", gt: "Мой друг не пытается этого сделать." },
+      { id: 38, en: "You know it better", ru: "Ты знаешь это лучше", gt: "Вы это знаете лучше." },
+      { id: 39, en: "They know this person", ru: "Они знают этого человека", gt: "Они знают этого человека." },
+      { id: 40, en: "I don't want to live in that city", ru: "Я не хочу жить в том городе", gt: "Я не хочу жить в этом городе." },
+      { id: 41, en: "All your ideas seem interesting", ru: "Все твои идеи кажутся интересными", gt: "Все ваши идеи кажутся интересными." },
+      { id: 42, en: "I want to go to another place", ru: "Я хочу пойти в другое место", gt: "Я хочу поехать в другое место." },
+      { id: 43, en: "We need more information", ru: "Нам нужно больше информации", gt: "Нам нужна дополнительная информация." },
+      { id: 44, en: "I like this idea", ru: "Мне нравится эта идея", gt: "Мне нравится эта идея." },
+      { id: 45, en: "I like all your ideas", ru: "Мне нравятся все твои идеи", gt: "Мне нравятся все ваши идеи." },
+      { id: 46, en: "That thing doesn't interest me at all", ru: "Та вещь вовсе не интересует меня", gt: "Меня это совершенно не интересует." },
+      { id: 47, en: "My parents want to live in another place", ru: "Мои родители хотят жить в другом месте", gt: "Мои родители хотят жить в другом месте." },
+      { id: 48, en: "I need money", ru: "Мне нужны деньги", gt: "Мне нужны деньги" },
+      { id: 49, en: "I really need English", ru: "Мне реально нужен английский", gt: "Мне очень нужен английский." },
+      { id: 50, en: "His father needs money", ru: "Его отцу нужны деньги", gt: "Его отцу нужны деньги." }
+    ];
+
+    // =========================================================================
+    // WEB AUDIO API SYNTHESIZER
+    // =========================================================================
+    const AudioSys = {
+      ctx: null,
+      enabled: true,
+      init() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      playShot() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        // White noise burst for crisp gunshot
+        const bufferSize = this.ctx.sampleRate * 0.12;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(950, now);
+        filter.Q.value = 0.8;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.42, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.12);
+        noise.connect(filter).connect(gain).connect(this.ctx.destination);
+        noise.start(now);
+
+        // Low punch
+        const osc = this.ctx.createOscillator();
+        const oGain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.08);
+        oGain.gain.setValueAtTime(0.35, now);
+        oGain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+        osc.connect(oGain).connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.09);
+      },
+      playHit() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1400, now);
+        osc.frequency.exponentialRampToValueAtTime(600, now + 0.05);
+        g.gain.setValueAtTime(0.18, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.06);
+      },
+      playReload() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [0, 0.22].forEach((t, idx) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(idx === 0 ? 320 : 520, now + t);
+          g.gain.setValueAtTime(0.07, now + t);
+          g.gain.exponentialRampToValueAtTime(0.001, now + t + 0.05);
+          osc.connect(g).connect(this.ctx.destination);
+          osc.start(now + t); osc.stop(now + t + 0.06);
+        });
+      },
+      playSuccess() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          g.gain.setValueAtTime(0.16, now + i * 0.07);
+          g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.25);
+          osc.connect(g).connect(this.ctx.destination);
+          osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.26);
+        });
+      },
+      playWrong() {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.linearRampToValueAtTime(110, now + 0.25);
+        g.gain.setValueAtTime(0.18, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+        osc.connect(g).connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + 0.28);
+      }
+    };
+
+    // =========================================================================
+    // PROCEDURAL TEXTURE GENERATORS
+    // =========================================================================
+    function makeSandTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#c8a97e'; ctx.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 6500; i++) {
+        const x = Math.random() * 512, y = Math.random() * 512;
+        const r = Math.random() * 2.5 + 0.5;
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(160,126,82,0.28)' : 'rgba(226,204,166,0.28)';
+        ctx.fillRect(x, y, r, r);
+      }
+      ctx.strokeStyle = 'rgba(140,108,70,0.16)';
+      ctx.lineWidth = 2;
+      for (let y = 0; y < 512; y += 64) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(16, 16);
+      return tex;
+    }
+
+    function makeWallTexture() {
+      const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#b99c74'; ctx.fillRect(0, 0, 512, 512);
+      // Sandstone blocks
+      for (let y = 0; y < 512; y += 64) {
+        const offset = (y / 64) % 2 === 0 ? 0 : 64;
+        for (let x = -64; x < 512; x += 128) {
+          const shade = 165 + Math.floor(Math.random() * 24 - 12);
+          ctx.fillStyle = `rgb(${shade + 22}, ${shade - 4}, ${shade - 38})`;
+          ctx.fillRect(x + offset + 2, y + 2, 124, 60);
+        }
+      }
+      for (let i = 0; i < 3000; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(90,65,40,0.12)' : 'rgba(255,240,210,0.12)';
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 1);
+      return tex;
+    }
+
+    function makeCrateTexture(accentColor = '#d97706') {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#7c532d'; ctx.fillRect(0, 0, 256, 256);
+      // Wood planks
+      for (let y = 0; y < 256; y += 32) {
+        ctx.fillStyle = y % 64 === 0 ? '#6e4724' : '#855a32';
+        ctx.fillRect(0, y, 256, 30);
+      }
+      // Frame border
+      ctx.strokeStyle = '#3f2814'; ctx.lineWidth = 18;
+      ctx.strokeRect(9, 9, 238, 238);
+      // Diagonal brace
+      ctx.beginPath(); ctx.moveTo(20, 20); ctx.lineTo(236, 236); ctx.stroke();
+      // Military stripe
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(28, 108, 200, 40);
+      ctx.fillStyle = '#111827';
+      ctx.font = 'bold 26px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('INTEL', 128, 129);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // =========================================================================
+    // GAME STATE
+    // =========================================================================
+    const state = {
+      running: false,
+      paused: false,
+      mode: 'quick', // 'quick' | 'range'
+      score: 0,
+      streak: 0,
+      bestStreak: 0,
+      kills: 0,
+      hp: 100,
+      ammo: 30,
+      reserve: 90,
+      reloading: false,
+      wave: 1,
+      shotsFired: 0,
+      shotsHit: 0,
+      sensitivity: 1.0,
+      autoPickup: true,
+      currentTarget: null,
+      mastered: new Set(),
+      missed: new Set(),
+      reviewFilter: 'all',
+      pointerLocked: false
+    };
+
+    // Player physics
+    const player = {
+      pos: new THREE.Vector3(0, 1.75, 16),
+      vel: new THREE.Vector3(),
+      yaw: 0,
+      pitch: 0,
+      height: 1.75,
+      radius: 0.65,
+      speed: 8.5,
+      bobTime: 0
+    };
+
+    const keys = {};
+    const obstacles = []; // AABB colliders { minX, maxX, minZ, maxZ, mesh }
+    const enemies = [];
+    const intelBoxes = [];
+    const particles = [];
+
+    // =========================================================================
+    // THREE.JS SCENE SETUP
+    // =========================================================================
+    const canvas = document.getElementById('gameCanvas');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xdcc29e);
+    scene.fog = new THREE.FogExp2(0xdcc29e, 0.015);
+
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 160);
+    scene.add(camera);
+
+    // Lighting — Sunlit Dust II desert courtyard
+    const hemiLight = new THREE.HemisphereLight(0xfff4d6, 0x8d6e48, 0.72);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff1cc, 1.35);
+    sunLight.position.set(28, 42, 22);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.camera.near = 5;
+    sunLight.shadow.camera.far = 110;
+    const d = 34;
+    sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
+    scene.add(sunLight);
+
+    // Procedural Textures
+    const sandTex = makeSandTexture();
+    const wallTex = makeWallTexture();
+    const crateTexCover = makeCrateTexture('#6b7280');
+    const crateTexIntel = makeCrateTexture('#f59e0b');
+
+    // Ground
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(68, 68),
+      new THREE.MeshStandardMaterial({ map: sandTex, roughness: 0.92, metalness: 0.02 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Helper to add solid box obstacle with AABB collision
+    function addObstacle(x, y, z, w, h, l, material) {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), material);
+      mesh.position.set(x, y + h / 2, z);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      obstacles.push({
+        minX: x - w / 2 - player.radius,
+        maxX: x + w / 2 + player.radius,
+        minZ: z - l / 2 - player.radius,
+        maxZ: z + l / 2 + player.radius,
+        x, z, w, l, h
+      });
+      return mesh;
+    }
+
+    const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.85 });
+    const coverCrateMat = new THREE.MeshStandardMaterial({ map: crateTexCover, roughness: 0.78 });
+
+    // Outer perimeter walls (Dust II Courtyard)
+    addObstacle(0, 0, -28, 56, 7, 2, wallMat);
+    addObstacle(0, 0, 28, 56, 7, 2, wallMat);
+    addObstacle(-28, 0, 0, 2, 7, 58, wallMat);
+    addObstacle(28, 0, 0, 2, 7, 58, wallMat);
+
+    // Central tactical pillars & cover crates
+    addObstacle(-9, 0, -6, 3.2, 5.5, 3.2, wallMat);
+    addObstacle(9, 0, -6, 3.2, 5.5, 3.2, wallMat);
+    addObstacle(0, 0, 3, 4.5, 2.0, 2.2, coverCrateMat);
+    addObstacle(-14, 0, 8, 2.4, 2.4, 2.4, coverCrateMat);
+    addObstacle(14, 0, 8, 2.4, 2.4, 2.4, coverCrateMat);
+    addObstacle(-6, 0, -16, 2.6, 2.2, 2.6, coverCrateMat);
+    addObstacle(6, 0, -16, 2.6, 2.2, 2.6, coverCrateMat);
+    addObstacle(0, 0, -10, 6.5, 3.2, 1.4, wallMat);
+
+    // Ambient desert dust motes
+    const dustGeo = new THREE.BufferGeometry();
+    const dustCount = 220;
+    const dustPos = new Float32Array(dustCount * 3);
+    for (let i = 0; i < dustCount; i++) {
+      dustPos[i * 3] = (Math.random() - 0.5) * 52;
+      dustPos[i * 3 + 1] = Math.random() * 8 + 0.5;
+      dustPos[i * 3 + 2] = (Math.random() - 0.5) * 52;
+    }
+    dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+    const dustPoints = new THREE.Points(
+      dustGeo,
+      new THREE.PointsMaterial({ color: 0xffe4b5, size: 0.14, transparent: true, opacity: 0.55 })
+    );
+    scene.add(dustPoints);
+
+    // =========================================================================
+    // FIRST-PERSON WEAPON VIEWMODEL (AK-13 Tactical)
+    // =========================================================================
+    const weaponGroup = new THREE.Group();
+    const gunMetal = new THREE.MeshStandardMaterial({ color: 0x1e242c, roughness: 0.35, metalness: 0.8 });
+    const gunWood = new THREE.MeshStandardMaterial({ color: 0x6b3e1f, roughness: 0.65, metalness: 0.05 });
+
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.1, 0.52), gunMetal);
+    body.position.set(0, 0, 0);
+    weaponGroup.add(body);
+
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.42, 12), gunMetal);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.025, -0.44);
+    weaponGroup.add(barrel);
+
+    const handguard = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.07, 0.24), gunWood);
+    handguard.position.set(0, -0.005, -0.28);
+    weaponGroup.add(handguard);
+
+    const mag = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.16, 0.075), gunMetal);
+    mag.position.set(0, -0.11, -0.08);
+    mag.rotation.x = 0.28;
+    weaponGroup.add(mag);
+
+    const sight = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.032, 0.035), new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669 }));
+    sight.position.set(0, 0.068, -0.05);
+    weaponGroup.add(sight);
+
+    // Muzzle flash
+    const muzzleFlash = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.09, 0),
+      new THREE.MeshBasicMaterial({ color: 0xfde047, transparent: true, opacity: 0.9 })
+    );
+    muzzleFlash.position.set(0, 0.025, -0.68);
+    muzzleFlash.visible = false;
+    weaponGroup.add(muzzleFlash);
+
+    const weaponBasePos = new THREE.Vector3(0.28, -0.26, -0.48);
+    weaponGroup.position.copy(weaponBasePos);
+    camera.add(weaponGroup);
+
+    let recoilZ = 0;
+    let recoilPitch = 0;
+    let muzzleTimer = 0;
+
+    // =========================================================================
+    // ENEMY BOT & INTEL BOX FACTORIES
+    // =========================================================================
+    function createEnemyBot(pos) {
+      const group = new THREE.Group();
+      const torsoMat = new THREE.MeshStandardMaterial({ color: 0x2c353d, roughness: 0.7 });
+      const vestMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.6 });
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xd9b38c, roughness: 0.65 });
+      const helmetMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.4 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d });
+
+      // Legs
+      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.78, 0.24), torsoMat);
+      leftLeg.position.set(-0.16, 0.39, 0); leftLeg.castShadow = true; group.add(leftLeg);
+      const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.78, 0.24), torsoMat);
+      rightLeg.position.set(0.16, 0.39, 0); rightLeg.castShadow = true; group.add(rightLeg);
+
+      // Torso + tactical vest
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.76, 0.36), torsoMat);
+      torso.position.set(0, 1.15, 0); torso.castShadow = true; group.add(torso);
+      const vest = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.52, 0.42), vestMat);
+      vest.position.set(0, 1.18, 0); group.add(vest);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.44), accentMat);
+      stripe.position.set(0, 1.32, 0); group.add(stripe);
+
+      // Head + Helmet
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), headMat);
+      head.position.set(0, 1.76, 0); head.castShadow = true; group.add(head);
+      const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), helmetMat);
+      helmet.position.set(0, 1.78, 0); group.add(helmet);
+
+      // Bot rifle
+      const botGun = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.1, 0.72), helmetMat);
+      botGun.position.set(0.36, 1.18, 0.32); group.add(botGun);
+
+      group.position.copy(pos);
+      scene.add(group);
+
+      return {
+        mesh: group,
+        hp: 60,
+        maxHp: 60,
+        patrolOrigin: pos.clone(),
+        patrolAngle: Math.random() * Math.PI * 2,
+        speed: 1.6 + Math.random() * 1.1,
+        fireCooldown: 1.4 + Math.random() * 1.5,
+        alive: true
+      };
+    }
+
+    function createIntelBox(pos, sentenceObj, isCorrect) {
+      const group = new THREE.Group();
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(1.15, 0.95, 1.15),
+        new THREE.MeshStandardMaterial({
+          map: crateTexIntel,
+          roughness: 0.45,
+          emissive: isCorrect ? 0x10b981 : 0xd97706,
+          emissiveIntensity: 0.22
+        })
+      );
+      box.position.y = 0.475;
+      box.castShadow = true;
+      box.receiveShadow = true;
+      group.add(box);
+
+      // Subtle glowing halo ring on floor
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.85, 1.05, 24),
+        new THREE.MeshBasicMaterial({
+          color: 0xfbbf24,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.65
+        })
+      );
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.03;
+      group.add(ring);
+
+      group.position.copy(pos);
+      scene.add(group);
+
+      // Floating HUD label element
+      const label = document.createElement('div');
+      label.className = 'floating-tag';
+      label.innerHTML = `
+        <div class="px-2.5 py-1.5 rounded-lg bg-slate-950/88 border border-amber-400/70 shadow-xl text-white text-[11px] sm:text-xs font-semibold leading-snug">
+          <span class="text-amber-400 font-mono-tac text-[9px] uppercase block tracking-wider">INTEL BOX</span>
+          ${sentenceObj.en}
+        </div>`;
+      document.getElementById('labelsLayer').appendChild(label);
+
+      return {
+        mesh: group,
+        ring,
+        boxMesh: box,
+        sentence: sentenceObj,
+        isCorrect,
+        label,
+        picked: false
+      };
+    }
+
+    function spawnParticles(pos, colorHex, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const p = new THREE.Mesh(
+          new THREE.BoxGeometry(0.11, 0.11, 0.11),
+          new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 })
+        );
+        p.position.copy(pos);
+        scene.add(p);
+        particles.push({
+          mesh: p,
+          vel: new THREE.Vector3((Math.random() - 0.5) * 8, Math.random() * 6 + 2, (Math.random() - 0.5) * 8),
+          life: 0.45 + Math.random() * 0.35
+        });
+      }
+    }
+
+    // =========================================================================
+    // WAVE & MISSION LOGIC
+    // =========================================================================
+    const SPAWN_SPOTS = [
+      new THREE.Vector3(-12, 0, -14),
+      new THREE.Vector3(12, 0, -14),
+      new THREE.Vector3(-18, 0, -2),
+      new THREE.Vector3(18, 0, -2),
+      new THREE.Vector3(0, 0, -20),
+      new THREE.Vector3(-8, 0, 10),
+      new THREE.Vector3(10, 0, 10)
+    ];
+
+    function clearWaveObjects() {
+      enemies.forEach(e => scene.remove(e.mesh));
+      enemies.length = 0;
+      intelBoxes.forEach(b => {
+        scene.remove(b.mesh);
+        if (b.label && b.label.parentNode) b.label.parentNode.removeChild(b.label);
+      });
+      intelBoxes.length = 0;
+    }
+
+    function startWave() {
+      clearWaveObjects();
+      // Pick target sentence (prioritize unmastered)
+      const unmastered = LESSON_DATA.filter(s => !state.mastered.has(s.id));
+      const pool = unmastered.length > 0 ? unmastered : LESSON_DATA;
+      const target = pool[Math.floor(Math.random() * pool.length)];
+      state.currentTarget = target;
+
+      // Pick 2 distractors
+      const distractors = [];
+      const others = LESSON_DATA.filter(s => s.id !== target.id);
+      while (distractors.length < 2) {
+        const cand = others[Math.floor(Math.random() * others.length)];
+        if (!distractors.some(d => d.id === cand.id)) distractors.push(cand);
+      }
+
+      const options = [
+        { s: target, correct: true },
+        { s: distractors[0], correct: false },
+        { s: distractors[1], correct: false }
+      ].sort(() => Math.random() - 0.5);
+
+      // Update Prompt HUD
+      document.getElementById('promptRu').textContent = target.ru;
+      document.getElementById('waveBadge').textContent = `WAVE ${state.wave}`;
+
+      // Shuffle spawn spots
+      const spots = [...SPAWN_SPOTS].sort(() => Math.random() - 0.5);
+
+      // Place 3 Intel Boxes
+      options.forEach((opt, i) => {
+        intelBoxes.push(createIntelBox(spots[i], opt.s, opt.correct));
+      });
+
+      // Spawn 3 patrolling enemy bots near the arena
+      const botCount = state.mode === 'quick' ? 3 : 2;
+      for (let i = 0; i < botCount; i++) {
+        enemies.push(createEnemyBot(spots[3 + i].clone()));
+      }
+    }
+
+    function showFeedback(isCorrect, sentence) {
+      const banner = document.getElementById('feedbackBanner');
+      const box = document.getElementById('feedbackBox');
+      document.getElementById('feedbackTitle').textContent = isCorrect ? 'INTEL CONFIRMED +150' : 'WRONG BOX — TRY AGAIN';
+      document.getElementById('feedbackTitle').className = `text-xs font-mono-tac uppercase tracking-widest font-bold mb-1 ${isCorrect ? 'text-emerald-400' : 'text-red-400'}`;
+      box.className = isCorrect
+        ? 'tac-panel-emerald rounded-xl px-4 py-3 text-center'
+        : 'tac-panel rounded-xl px-4 py-3 text-center border-red-500/60';
+      document.getElementById('feedbackEn').textContent = sentence.en;
+      document.getElementById('feedbackRu').textContent = sentence.ru;
+      document.getElementById('feedbackGt').textContent = `GT: ${sentence.gt}`;
+
+      banner.classList.remove('opacity-0', 'translate-y-2');
+      clearTimeout(banner._timer);
+      banner._timer = setTimeout(() => {
+        banner.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+
+    function pickIntelBox(boxObj) {
+      if (!boxObj || boxObj.picked) return;
+      boxObj.picked = true;
+      spawnParticles(boxObj.mesh.position.clone().add(new THREE.Vector3(0, 0.8, 0)), boxObj.isCorrect ? 0x10b981 : 0xef4444, 22);
+
+      if (boxObj.isCorrect) {
+        AudioSys.playSuccess();
+        state.score += 150 + state.streak * 25;
+        state.streak++;
+        if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+        state.mastered.add(state.currentTarget.id);
+        state.missed.delete(state.currentTarget.id);
+        state.hp = Math.min(100, state.hp + 15);
+        state.wave++;
+        flashScreen('pickupFlash');
+        showFeedback(true, state.currentTarget);
+        updateHUD();
+        setTimeout(() => { if (state.running) startWave(); }, 650);
+      } else {
+        AudioSys.playWrong();
+        state.streak = 0;
+        state.missed.add(state.currentTarget.id);
+        if (state.mode === 'quick') takeDamage(15);
+        scene.remove(boxObj.mesh);
+        if (boxObj.label && boxObj.label.parentNode) boxObj.label.parentNode.removeChild(boxObj.label);
+        showFeedback(false, boxObj.sentence);
+        updateHUD();
+      }
+    }
+
+    function flashScreen(id) {
+      const el = document.getElementById(id);
+      el.classList.add('active');
+      setTimeout(() => el.classList.remove('active'), 180);
+    }
+
+    function takeDamage(amount) {
+      state.hp = Math.max(0, state.hp - amount);
+      flashScreen('damageVignette');
+      updateHUD();
+      if (state.hp <= 0) {
+        state.running = false;
+        if (document.pointerLockElement) document.exitPointerLock();
+        document.getElementById('goScore').textContent = state.score;
+        document.getElementById('goKills').textContent = state.kills;
+        document.getElementById('goMastered').textContent = `${state.mastered.size}/50`;
+        document.getElementById('gameOverScreen').classList.remove('hidden');
+        document.getElementById('gameOverScreen').classList.add('flex');
+      }
+    }
+
+    // =========================================================================
+    // SHOOTING & RELOAD
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    function shoot() {
+      if (!state.running || state.paused || state.reloading) return;
+      if (state.ammo <= 0) { reload(); return; }
+
+      state.ammo--;
+      state.shotsFired++;
+      recoilZ = 0.095;
+      recoilPitch = 0.022;
+      muzzleFlash.visible = true;
+      muzzleFlash.rotation.z = Math.random() * Math.PI;
+      muzzleTimer = 0.045;
+      AudioSys.playShot();
+      updateHUD();
+
+      raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
+
+      // Check enemies first
+      const enemyMeshes = enemies.filter(e => e.alive).map(e => e.mesh);
+      const eHits = raycaster.intersectObjects(enemyMeshes, true);
+      if (eHits.length > 0 && eHits[0].distance < 65) {
+        const hitMesh = eHits[0].object;
+        const bot = enemies.find(e => e.alive && (e.mesh === hitMesh || e.mesh.children.includes(hitMesh)));
+        if (bot) {
+          state.shotsHit++;
+          bot.hp -= 35;
+          AudioSys.playHit();
+          showHitmarker();
+          spawnParticles(eHits[0].point, 0xef4444, 10);
+          if (bot.hp <= 0) {
+            bot.alive = false;
+            state.kills++;
+            state.score += 50;
+            spawnParticles(bot.mesh.position.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xf59e0b, 18);
+            scene.remove(bot.mesh);
+          }
+          updateHUD();
+          return;
+        }
+      }
+
+      // Check intel boxes (allow shooting a box to pick it up!)
+      const activeBoxes = intelBoxes.filter(b => !b.picked).map(b => b.boxMesh);
+      const bHits = raycaster.intersectObjects(activeBoxes, false);
+      if (bHits.length > 0 && bHits[0].distance < 40) {
+        const hitBox = intelBoxes.find(b => !b.picked && b.boxMesh === bHits[0].object);
+        if (hitBox) {
+          state.shotsHit++;
+          showHitmarker();
+          pickIntelBox(hitBox);
+        }
+      }
+    }
+
+    function showHitmarker() {
+      const hm = document.getElementById('hitmarkerSvg');
+      hm.style.opacity = '1';
+      clearTimeout(hm._t);
+      hm._t = setTimeout(() => { hm.style.opacity = '0'; }, 90);
+    }
+
+    function reload() {
+      if (state.reloading || state.ammo === 30 || state.reserve <= 0) return;
+      state.reloading = true;
+      document.getElementById('reloadHint').textContent = 'RELOADING...';
+      AudioSys.playReload();
+      setTimeout(() => {
+        const needed = 30 - state.ammo;
+        const take = Math.min(needed, state.reserve);
+        state.ammo += take;
+        state.reserve -= take;
+        state.reloading = false;
+        document.getElementById('reloadHint').textContent = '[R] RELOAD • [LMB] FIRE';
+        updateHUD();
+      }, 950);
+    }
+
+    // =========================================================================
+    // HUD & RADAR
+    // =========================================================================
+    function updateHUD() {
+      document.getElementById('scoreVal').textContent = state.score;
+      document.getElementById('streakVal').textContent = state.streak;
+      document.getElementById('masteredVal').textContent = `${state.mastered.size}/50`;
+      document.getElementById('hpVal').textContent = state.hp;
+      document.getElementById('hpBar').style.width = `${state.hp}%`;
+      document.getElementById('hpBar').className = state.hp > 35
+        ? 'h-full bg-gradient-to-r from-emerald-500 to-emerald-300 transition-all duration-150'
+        : 'h-full bg-gradient-to-r from-red-600 to-amber-500 transition-all duration-150';
+      document.getElementById('killsVal').textContent = state.kills;
+      document.getElementById('ammoVal').textContent = state.ammo;
+      document.getElementById('reserveVal').textContent = state.reserve;
+      document.getElementById('modeBadge').textContent = state.mode === 'quick' ? 'COMBAT' : 'RANGE';
+    }
+
+    const radarCanvas = document.getElementById('radarCanvas');
+    const rCtx = radarCanvas.getContext('2d');
+    function drawRadar() {
+      const w = radarCanvas.width, h = radarCanvas.height;
+      const cx = w / 2, cy = h / 2, scale = 2.2;
+      rCtx.clearRect(0, 0, w, h);
+      rCtx.fillStyle = 'rgba(10, 18, 28, 0.9)';
+      rCtx.fillRect(0, 0, w, h);
+
+      // Grid rings
+      rCtx.strokeStyle = 'rgba(251, 191, 36, 0.16)';
+      rCtx.lineWidth = 1;
+      [22, 44, 66].forEach(r => { rCtx.beginPath(); rCtx.arc(cx, cy, r, 0, Math.PI * 2); rCtx.stroke(); });
+
+      // Transform relative to player yaw
+      const cos = Math.cos(-player.yaw), sin = Math.sin(-player.yaw);
+      const toRadar = (wx, wz) => {
+        const dx = wx - player.pos.x, dz = wz - player.pos.z;
+        const rx = dx * cos - dz * sin;
+        const rz = dx * sin + dz * cos;
+        return { x: cx + rx * scale, y: cy + rz * scale };
+      };
+
+      // Draw Intel Boxes
+      intelBoxes.forEach(b => {
+        if (b.picked) return;
+        const p = toRadar(b.mesh.position.x, b.mesh.position.z);
+        rCtx.fillStyle = '#fbbf24';
+        rCtx.fillRect(p.x - 4, p.y - 4, 8, 8);
+      });
+
+      // Draw Enemies
+      enemies.forEach(e => {
+        if (!e.alive) return;
+        const p = toRadar(e.mesh.position.x, e.mesh.position.z);
+        rCtx.fillStyle = '#ef4444';
+        rCtx.beginPath(); rCtx.arc(p.x, p.y, 4, 0, Math.PI * 2); rCtx.fill();
+      });
+
+      // Player indicator at center
+      rCtx.fillStyle = '#10b981';
+      rCtx.beginPath(); rCtx.moveTo(cx, cy - 6); rCtx.lineTo(cx - 4.5, cy + 5); rCtx.lineTo(cx + 4.5, cy + 5); rCtx.closePath(); rCtx.fill();
+    }
+
+    function updateProjectedLabels() {
+      const width = window.innerWidth, height = window.innerHeight;
+      const forward = new THREE.Vector3();
+      camera.getWorldDirection(forward);
+
+      intelBoxes.forEach(b => {
+        if (b.picked) { b.label.style.opacity = '0'; return; }
+        const worldPos = b.mesh.position.clone().add(new THREE.Vector3(0, 1.55, 0));
+        const toBox = worldPos.clone().sub(camera.position);
+        const dist = toBox.length();
+        if (toBox.dot(forward) <= 0.1 || dist > 48) {
+          b.label.style.opacity = '0';
+          return;
+        }
+        const projected = worldPos.project(camera);
+        const x = (projected.x * 0.5 + 0.5) * width;
+        const y = (-projected.y * 0.5 + 0.5) * height;
+        b.label.style.left = `${x}px`;
+        b.label.style.top = `${y}px`;
+        b.label.style.opacity = '1';
+        const s = Math.max(0.75, Math.min(1.08, 14 / Math.max(dist, 6)));
+        b.label.style.transform = `translate(-50%, -100%) scale(${s.toFixed(2)})`;
+      });
+    }
+
+    // =========================================================================
+    // INPUT & CONTROLS
+    // =========================================================================
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'KeyR') reload();
+      if (e.code === 'KeyE' && state.running && !state.paused) {
+        const nearest = getNearestBox(4.8);
+        if (nearest) pickIntelBox(nearest);
+      }
+      if (e.code === 'Tab') {
+        e.preventDefault();
+        if (!document.getElementById('reviewScreen').classList.contains('hidden')) {
+          closeReview();
+        } else {
+          openReview();
+        }
+      }
+      if (e.code === 'Escape' && state.running && document.getElementById('reviewScreen').classList.contains('hidden')) {
+        togglePause(true);
+      }
+    });
+    window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+    document.addEventListener('pointerlockchange', () => {
+      state.pointerLocked = document.pointerLockElement === canvas;
+      if (!state.pointerLocked && state.running && !state.paused && document.getElementById('reviewScreen').classList.contains('hidden')) {
+        togglePause(true);
+      }
+    });
+
+    window.addEventListener('mousemove', e => {
+      if (!state.running || state.paused) return;
+      if (state.pointerLocked) {
+        const sens = 0.0022 * state.sensitivity;
+        player.yaw -= e.movementX * sens;
+        player.pitch = Math.max(-1.2, Math.min(1.2, player.pitch - e.movementY * sens));
+      }
+    });
+
+    canvas.addEventListener('mousedown', e => {
+      if (!state.running || state.paused) return;
+      AudioSys.init();
+      if (!state.pointerLocked) {
+        canvas.requestPointerLock?.();
+      } else if (e.button === 0) {
+        shoot();
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function getNearestBox(maxDist) {
+      let best = null, bestD = maxDist;
+      intelBoxes.forEach(b => {
+        if (b.picked) return;
+        const d = player.pos.distanceTo(b.mesh.position);
+        if (d < bestD) { bestD = d; best = b; }
+      });
+      return best;
+    }
+
+    function collides(nx, nz) {
+      if (Math.abs(nx) > 26.2 || Math.abs(nz) > 26.2) return true;
+      for (const o of obstacles) {
+        if (nx > o.minX && nx < o.maxX && nz > o.minZ && nz < o.maxZ) return true;
+      }
+      return false;
+    }
+
+    // =========================================================================
+    // UI BUTTONS & REVIEW MODE
+    // =========================================================================
+    function startGame() {
+      AudioSys.init();
+      AudioSys.enabled = document.getElementById('chkAudio').checked;
+      state.autoPickup = document.getElementById('chkAutoPickup').checked;
+      document.getElementById('chkAutoPickupPause').checked = state.autoPickup;
+      state.running = true;
+      state.paused = false;
+      state.hp = 100;
+      state.ammo = 30;
+      state.reserve = 90;
+      state.score = 0;
+      state.streak = 0;
+      state.kills = 0;
+      state.wave = 1;
+      state.shotsFired = 0;
+      state.shotsHit = 0;
+      player.pos.set(0, player.height, 16);
+      player.yaw = 0; player.pitch = 0;
+
+      document.getElementById('startScreen').classList.add('hidden');
+      document.getElementById('gameOverScreen').classList.add('hidden');
+      document.getElementById('pauseScreen').classList.add('hidden');
+      document.getElementById('pauseScreen').classList.remove('flex');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('crosshair').classList.remove('hidden');
+
+      updateHUD();
+      startWave();
+      canvas.requestPointerLock?.();
+    }
+
+    function togglePause(pause) {
+      state.paused = pause;
+      const ps = document.getElementById('pauseScreen');
+      if (pause) {
+        ps.classList.remove('hidden'); ps.classList.add('flex');
+        if (document.pointerLockElement) document.exitPointerLock();
+      } else {
+        ps.classList.add('hidden'); ps.classList.remove('flex');
+        canvas.requestPointerLock?.();
+      }
+    }
+
+    function renderReviewList() {
+      const list = document.getElementById('reviewList');
+      const acc = state.shotsFired > 0 ? Math.round((state.shotsHit / state.shotsFired) * 100) : 0;
+      document.getElementById('revScore').textContent = state.score;
+      document.getElementById('revAcc').textContent = `${acc}%`;
+      document.getElementById('revBestStreak').textContent = state.bestStreak;
+      document.getElementById('revMastered').textContent = `${state.mastered.size}/50`;
+
+      const filtered = LESSON_DATA.filter(s => {
+        if (state.reviewFilter === 'mastered') return state.mastered.has(s.id);
+        if (state.reviewFilter === 'missed') return state.missed.has(s.id);
+        return true;
+      });
+
+      list.innerHTML = filtered.map(s => {
+        const isM = state.mastered.has(s.id);
+        const isMiss = state.missed.has(s.id);
+        const badge = isM
+          ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono-tac bg-emerald-500/20 text-emerald-300 font-bold">MASTERED</span>'
+          : isMiss
+            ? '<span class="px-2 py-0.5 rounded text-[10px] font-mono-tac bg-red-500/20 text-red-300 font-bold">MISSED</span>'
+            : '<span class="px-2 py-0.5 rounded text-[10px] font-mono-tac bg-slate-700 text-slate-300">NEW</span>';
+        return `
+          <div class="rounded-xl bg-slate-900/75 border border-slate-700/70 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-mono-tac text-amber-400 font-bold">#${s.id}</span>
+                <span class="text-sm font-bold text-white">${s.en}</span>
+              </div>
+              <div class="text-xs text-slate-300 mt-0.5">${s.ru}</div>
+              <div class="text-[11px] text-amber-300/80 italic">GT: ${s.gt}</div>
+            </div>
+            <div class="shrink-0">${badge}</div>
+          </div>`;
+      }).join('') || '<div class="text-center text-slate-400 py-8 text-sm">No sentences in this filter yet.</div>';
+    }
+
+    function openReview() {
+      if (state.running && !state.paused) togglePause(true);
+      renderReviewList();
+      document.getElementById('reviewScreen').classList.remove('hidden');
+      document.getElementById('reviewScreen').classList.add('flex');
+    }
+
+    function closeReview() {
+      document.getElementById('reviewScreen').classList.add('hidden');
+      document.getElementById('reviewScreen').classList.remove('flex');
+    }
+
+    function updateCrosshairStyle(style) {
+      const svg = document.getElementById('crosshairSvg');
+      if (style === 'dot') {
+        svg.innerHTML = `<circle cx="22" cy="22" r="3.2" fill="#10b981"/>`;
+      } else if (style === 'circle') {
+        svg.innerHTML = `<circle cx="22" cy="22" r="10" stroke="#10b981" stroke-width="2" fill="none"/><circle cx="22" cy="22" r="1.8" fill="#10b981"/>`;
+      } else {
+        svg.innerHTML = `
+          <line x1="22" y1="6" x2="22" y2="16" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+          <line x1="22" y1="28" x2="22" y2="38" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+          <line x1="6" y1="22" x2="16" y2="22" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+          <line x1="28" y1="22" x2="38" y2="22" stroke="#10b981" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="22" cy="22" r="1.8" fill="#10b981"/>`;
+      }
+    }
+
+    // Wire UI events
+    document.getElementById('btnModeQuick').onclick = () => {
+      state.mode = 'quick';
+      document.getElementById('btnModeQuick').className = 'text-left p-4 rounded-xl border-2 border-amber-400 bg-amber-500/15 hover:bg-amber-500/25 transition';
+      document.getElementById('btnModeRange').className = 'text-left p-4 rounded-xl border border-slate-600/70 bg-slate-800/50 hover:bg-slate-700/60 transition';
+    };
+    document.getElementById('btnModeRange').onclick = () => {
+      state.mode = 'range';
+      document.getElementById('btnModeRange').className = 'text-left p-4 rounded-xl border-2 border-emerald-400 bg-emerald-500/15 hover:bg-emerald-500/25 transition';
+      document.getElementById('btnModeQuick').className = 'text-left p-4 rounded-xl border border-slate-600/70 bg-slate-800/50 hover:bg-slate-700/60 transition';
+    };
+    document.getElementById('btnPlay').onclick = startGame;
+    document.getElementById('btnResume').onclick = () => togglePause(false);
+    document.getElementById('btnRestart').onclick = startGame;
+    document.getElementById('btnGoRetry').onclick = startGame;
+    document.getElementById('btnOpenReviewFromStart').onclick = openReview;
+    document.getElementById('btnOpenReviewFromPause').onclick = openReview;
+    document.getElementById('btnGoReview').onclick = openReview;
+    document.getElementById('btnCloseReview').onclick = closeReview;
+
+    document.getElementById('sensSlider').oninput = e => {
+      state.sensitivity = parseFloat(e.target.value);
+      document.getElementById('sensLabel').textContent = `${state.sensitivity.toFixed(1)}x`;
+    };
+    document.getElementById('crosshairSelect').onchange = e => updateCrosshairStyle(e.target.value);
+    document.getElementById('btnMuteToggle').onclick = e => {
+      AudioSys.enabled = !AudioSys.enabled;
+      e.target.textContent = AudioSys.enabled ? 'SOUND: ON' : 'SOUND: OFF';
+      e.target.className = AudioSys.enabled
+        ? 'px-3 py-1 rounded-lg text-xs font-mono-tac bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+        : 'px-3 py-1 rounded-lg text-xs font-mono-tac bg-red-500/20 text-red-300 border border-red-500/40';
+    };
+    document.getElementById('chkAutoPickupPause').onchange = e => { state.autoPickup = e.target.checked; };
+
+    ['All', 'Missed', 'Mastered'].forEach(f => {
+      document.getElementById(`btnFilter${f}`).onclick = () => {
+        state.reviewFilter = f.toLowerCase();
+        ['All', 'Missed', 'Mastered'].forEach(x => {
+          document.getElementById(`btnFilter${x}`).className = x === f
+            ? 'px-3 py-1.5 rounded-lg text-xs font-mono-tac bg-amber-400 text-slate-950 font-bold'
+            : 'px-3 py-1.5 rounded-lg text-xs font-mono-tac bg-slate-800 text-slate-300 hover:bg-slate-700';
+        });
+        renderReviewList();
+      };
+    });
+
+    // =========================================================================
+    // MAIN GAME LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // Rotate dust gently
+      dustPoints.rotation.y += dt * 0.018;
+
+      if (state.running && !state.paused) {
+        // Movement
+        const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+        const move = new THREE.Vector3();
+        if (keys['KeyW'] || keys['ArrowUp']) move.add(forward);
+        if (keys['KeyS'] || keys['ArrowDown']) move.sub(forward);
+        if (keys['KeyD'] || keys['ArrowRight']) move.add(right);
+        if (keys['KeyA'] || keys['ArrowLeft']) move.sub(right);
+
+        if (move.lengthSq() > 0) {
+          move.normalize().multiplyScalar(player.speed * dt);
+          if (!collides(player.pos.x + move.x, player.pos.z)) player.pos.x += move.x;
+          if (!collides(player.pos.x, player.pos.z + move.z)) player.pos.z += move.z;
+          player.bobTime += dt * 11;
+        }
+
+        // Camera & recoil recovery
+        recoilZ = THREE.MathUtils.lerp(recoilZ, 0, dt * 16);
+        recoilPitch = THREE.MathUtils.lerp(recoilPitch, 0, dt * 14);
+        if (muzzleTimer > 0) {
+          muzzleTimer -= dt;
+          if (muzzleTimer <= 0) muzzleFlash.visible = false;
+        }
+
+        camera.position.set(player.pos.x, player.pos.y + Math.sin(player.bobTime) * 0.04, player.pos.z);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = player.yaw;
+        camera.rotation.x = player.pitch + recoilPitch;
+
+        weaponGroup.position.set(
+          weaponBasePos.x + Math.cos(player.bobTime * 0.5) * 0.008,
+          weaponBasePos.y + Math.sin(player.bobTime) * 0.008,
+          weaponBasePos.z + recoilZ
+        );
+
+        // Animate intel boxes & check proximity pickup
+        const nearest = getNearestBox(4.2);
+        const prompt = document.getElementById('interactPrompt');
+        if (nearest) {
+          prompt.classList.remove('hidden');
+          if (state.autoPickup && player.pos.distanceTo(nearest.mesh.position) < 2.2) {
+            pickIntelBox(nearest);
+          }
+        } else {
+          prompt.classList.add('hidden');
+        }
+
+        intelBoxes.forEach(b => {
+          if (b.picked) return;
+          b.boxMesh.rotation.y += dt * 0.5;
+          b.ring.scale.setScalar(1 + Math.sin(elapsed * 4) * 0.08);
+        });
+
+        // Enemy AI patrol & combat
+        enemies.forEach(e => {
+          if (!e.alive) return;
+          e.patrolAngle += dt * 0.7;
+          const targetX = e.patrolOrigin.x + Math.cos(e.patrolAngle) * 3.2;
+          const targetZ = e.patrolOrigin.z + Math.sin(e.patrolAngle) * 3.2;
+          e.mesh.position.x = THREE.MathUtils.lerp(e.mesh.position.x, targetX, dt * e.speed);
+          e.mesh.position.z = THREE.MathUtils.lerp(e.mesh.position.z, targetZ, dt * e.speed);
+          e.mesh.lookAt(player.pos.x, 0, player.pos.z);
+
+          if (state.mode === 'quick') {
+            e.fireCooldown -= dt;
+            if (e.fireCooldown <= 0) {
+              e.fireCooldown = 2.0 + Math.random() * 1.4;
+              const dist = e.mesh.position.distanceTo(player.pos);
+              if (dist < 28 && Math.random() < 0.55) {
+                takeDamage(6);
+              }
+            }
+          }
+        });
+
+        // Update particles
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          p.vel.y -= 15 * dt;
+          p.mesh.position.addScaledVector(p.vel, dt);
+          p.mesh.material.opacity = Math.max(0, p.life * 1.5);
+          if (p.life <= 0) {
+            scene.remove(p.mesh);
+            particles.splice(i, 1);
+          }
+        }
+
+        drawRadar();
+        updateProjectedLabels();
+      } else {
+        // Gentle idle camera orbit on start screen
+        camera.position.set(Math.sin(elapsed * 0.18) * 18, 6.5, Math.cos(elapsed * 0.18) * 18);
+        camera.lookAt(0, 1.5, -2);
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = function () {
+      animate();
+    };
+  </script>
+</body>
+</html>
