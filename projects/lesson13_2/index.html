@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NEON HIGHWAY: Lesson 13.2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070312;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+    }
+    .font-display {
+      font-family: 'Orbitron', 'Inter', sans-serif;
+    }
+    .neon-text-cyan {
+      text-shadow: 0 0 10px rgba(34, 211, 238, 0.8), 0 0 24px rgba(34, 211, 238, 0.45);
+    }
+    .neon-text-pink {
+      text-shadow: 0 0 10px rgba(236, 72, 153, 0.8), 0 0 24px rgba(236, 72, 153, 0.45);
+    }
+    .glass-panel {
+      background: rgba(15, 10, 35, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+      box-shadow: 0 0 25px rgba(236, 72, 153, 0.15), inset 0 0 15px rgba(34, 211, 238, 0.08);
+    }
+    .btn-neon {
+      transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .btn-neon:active {
+      transform: scale(0.96);
+    }
+    .scanlines {
+      background: linear-gradient(
+        to bottom,
+        rgba(255,255,255,0),
+        rgba(255,255,255,0) 50%,
+        rgba(0,0,0,0.18) 50%,
+        rgba(0,0,0,0.18)
+      );
+      background-size: 100% 4px;
+      pointer-events: none;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-8px, 4px); }
+      40% { transform: translate(8px, -4px); }
+      60% { transform: translate(-6px, -2px); }
+      80% { transform: translate(6px, 2px); }
+    }
+    .shake-screen {
+      animation: shake 0.35s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    /* Custom scrollbar for dictionary */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 10, 35, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(236, 72, 153, 0.6);
+      border-radius: 999px;
+    }
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+  <!-- Main Game Container -->
+  <div id="app" class="relative w-full h-full overflow-hidden">
+    <!-- 2D Perspective Highway Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Subtle CRT Scanlines overlay -->
+    <div class="scanlines absolute inset-0 z-10 opacity-40"></div>
+
+    <!-- Screen Flash Overlay (Green for correct, Red for wrong) -->
+    <div id="flashOverlay" class="pointer-events-none absolute inset-0 z-20 opacity-0 transition-opacity duration-200"></div>
+
+    <!-- TOP HUD (visible during gameplay) -->
+    <div id="hud" class="hidden absolute top-0 left-0 right-0 z-30 p-2 sm:p-4 pointer-events-none">
+      <div class="max-w-5xl mx-auto flex flex-col gap-2">
+        <!-- Status Bar -->
+        <div class="flex items-center justify-between gap-2 pointer-events-auto">
+          <div class="flex items-center gap-2 sm:gap-4 glass-panel rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2">
+            <div class="flex flex-col leading-tight">
+              <span class="text-[10px] uppercase tracking-wider text-cyan-300/80 font-semibold">Очки</span>
+              <span id="hudScore" class="font-display font-bold text-sm sm:text-lg text-white">0</span>
+            </div>
+            <div class="h-6 w-px bg-cyan-500/30"></div>
+            <div class="flex flex-col leading-tight">
+              <span class="text-[10px] uppercase tracking-wider text-pink-300/80 font-semibold">Комбо</span>
+              <span id="hudCombo" class="font-display font-bold text-sm sm:text-lg text-amber-300">x1</span>
+            </div>
+            <div class="h-6 w-px bg-cyan-500/30"></div>
+            <div class="flex flex-col leading-tight">
+              <span class="text-[10px] uppercase tracking-wider text-cyan-300/80 font-semibold">Прогресс</span>
+              <span id="hudProgress" class="font-display font-bold text-sm sm:text-lg text-cyan-200">1 / 50</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- Lives -->
+            <div id="hudLives" class="glass-panel rounded-2xl px-2.5 py-1.5 sm:px-3 sm:py-2 flex items-center gap-1 text-base sm:text-lg">
+              <span>❤️</span><span>❤️</span><span>❤️</span>
+            </div>
+            <!-- Audio / Voice / Pause -->
+            <button id="btnToggleSound" title="Звуковые эффекты" class="btn-neon glass-panel rounded-xl p-2 sm:px-3 sm:py-2 text-cyan-200 hover:bg-cyan-500/20 text-sm sm:text-base">🔊</button>
+            <button id="btnToggleVoice" title="Озвучка (EN)" class="btn-neon glass-panel rounded-xl p-2 sm:px-3 sm:py-2 text-pink-200 hover:bg-pink-500/20 text-sm sm:text-base">🗣️</button>
+            <button id="btnPause" title="Пауза" class="btn-neon glass-panel rounded-xl p-2 sm:px-3 sm:py-2 text-amber-200 hover:bg-amber-500/20 text-sm sm:text-base">⏸️</button>
+          </div>
+        </div>
+
+        <!-- Question Banner -->
+        <div class="glass-panel rounded-2xl px-4 py-2.5 sm:px-6 sm:py-3.5 text-center border-pink-500/40 shadow-[0_0_25px_rgba(236,72,153,0.22)]">
+          <div id="hudModeLabel" class="text-[11px] uppercase tracking-widest text-pink-300 font-bold mb-0.5">РУ → EN</div>
+          <div id="hudQuestion" class="text-base sm:text-2xl font-extrabold text-white leading-snug">
+            Мне нравится этот канал
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Touch Hint / Boost button during gameplay -->
+    <div id="touchControls" class="hidden absolute bottom-3 left-0 right-0 z-30 flex justify-center items-center gap-3 px-4 pointer-events-none">
+      <button id="btnLeft" class="pointer-events-auto btn-neon glass-panel rounded-full w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center text-xl text-cyan-300 active:bg-cyan-500/30">◀</button>
+      <button id="btnBoost" class="pointer-events-auto btn-neon glass-panel rounded-full px-5 h-12 sm:h-14 flex items-center justify-center gap-1.5 text-xs sm:text-sm font-display font-bold tracking-wider text-amber-300 border-amber-400/50 active:bg-amber-500/30">⚡ ГАЗ</button>
+      <button id="btnRight" class="pointer-events-auto btn-neon glass-panel rounded-full w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center text-xl text-cyan-300 active:bg-cyan-500/30">▶</button>
+    </div>
+
+    <!-- Encouraging Toast -->
+    <div id="toast" class="pointer-events-none absolute top-36 sm:top-44 left-1/2 -translate-x-1/2 z-40 opacity-0 transition-all duration-300 transform scale-90">
+      <div id="toastInner" class="font-display font-extrabold text-lg sm:text-2xl px-5 py-1.5 rounded-full bg-emerald-500/90 text-white shadow-[0_0_25px_rgba(16,185,129,0.7)]">
+        ОТЛИЧНО! +100
+      </div>
+    </div>
+
+    <!-- START SCREEN -->
+    <div id="startScreen" class="absolute inset-0 z-40 flex items-center justify-center p-4 bg-gradient-to-b from-[#090218]/60 via-[#0b0422]/75 to-[#060211]/90">
+      <div class="glass-panel rounded-3xl max-w-xl w-full p-6 sm:p-8 text-center border-cyan-400/40 shadow-[0_0_50px_rgba(236,72,153,0.25)]">
+        <div class="inline-block px-3 py-1 rounded-full bg-pink-500/20 border border-pink-400/40 text-pink-300 text-xs font-bold tracking-widest uppercase mb-3">
+          Lesson #13.2 • 50 фраз
+        </div>
+        <h1 class="font-display font-black text-3xl sm:text-5xl tracking-wider text-cyan-300 neon-text-cyan mb-1">
+          NEON HIGHWAY
+        </h1>
+        <p class="text-pink-300/90 text-sm sm:text-base font-medium mb-6">
+          Выбирай правильные ворота и прокачивай английский на скорости
+        </p>
+
+        <!-- Speed Selector -->
+        <div class="mb-5">
+          <div class="text-xs uppercase tracking-widest text-slate-300/80 mb-2 font-semibold">Скорость трассы</div>
+          <div class="inline-flex rounded-2xl p-1 bg-black/40 border border-cyan-500/25 gap-1">
+            <button data-speed="chill" class="speed-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white">Спокойно</button>
+            <button data-speed="normal" class="speed-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-cyan-500/30 text-cyan-200 border border-cyan-400/50">Норма</button>
+            <button data-speed="turbo" class="speed-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white">Турбо</button>
+          </div>
+        </div>
+
+        <!-- Mode Buttons -->
+        <div class="flex flex-col gap-3 mb-5">
+          <button id="btnStartTranslate" class="btn-neon w-full py-3.5 px-6 rounded-2xl font-display font-bold text-sm sm:text-base tracking-wide bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-[0_0_25px_rgba(34,211,238,0.4)] hover:brightness-110">
+            🚗 РУ → EN (Перевод)
+          </button>
+          <button id="btnStartGrammar" class="btn-neon w-full py-3.5 px-6 rounded-2xl font-display font-bold text-sm sm:text-base tracking-wide bg-gradient-to-r from-pink-500 to-purple-600 text-white shadow-[0_0_25px_rgba(236,72,153,0.4)] hover:brightness-110">
+            🧩 Грамматика (Пропуск)
+          </button>
+          <button id="btnOpenDict" class="btn-neon w-full py-3 px-6 rounded-2xl font-bold text-sm sm:text-base bg-white/5 hover:bg-white/10 border border-cyan-400/35 text-cyan-200">
+            📖 Словарь (50 фраз)
+          </button>
+        </div>
+
+        <div class="text-[11px] sm:text-xs text-slate-400 leading-relaxed">
+          Управление: <span class="text-cyan-300 font-semibold">◀ / ▶</span> или <span class="text-cyan-300 font-semibold">A / D</span>, либо тап по нужной полосе. <span class="text-amber-300 font-semibold">Пробел / ▼</span> — ускорение.
+        </div>
+      </div>
+    </div>
+
+    <!-- WRONG ANSWER LEARNING MODAL -->
+    <div id="wrongModal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+      <div class="glass-panel rounded-3xl max-w-md w-full p-6 text-center border-rose-500/60 shadow-[0_0_40px_rgba(244,63,94,0.35)]">
+        <div class="text-rose-400 font-display font-extrabold text-xl mb-1">ОШИБКА! -1 ❤️</div>
+        <div id="wrongRussian" class="text-slate-300 text-sm sm:text-base mb-4">Мне нравится этот канал</div>
+        <div class="rounded-2xl bg-emerald-500/15 border border-emerald-400/40 p-4 mb-5">
+          <div class="text-[11px] uppercase tracking-widest text-emerald-300 font-bold mb-1">Правильный вариант</div>
+          <div id="wrongCorrectEn" class="text-lg sm:text-xl font-extrabold text-white">I like this channel</div>
+          <button id="btnWrongListen" class="mt-3 btn-neon inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/40 text-emerald-200 text-xs font-bold">
+            🔊 Прослушать
+          </button>
+        </div>
+        <button id="btnWrongContinue" class="btn-neon w-full py-3 rounded-2xl font-display font-bold bg-gradient-to-r from-cyan-500 to-blue-600 text-white">
+          Дальше (<span id="wrongTimer">4</span>)
+        </button>
+      </div>
+    </div>
+
+    <!-- PAUSE MODAL -->
+    <div id="pauseModal" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
+      <div class="glass-panel rounded-3xl max-w-xs w-full p-6 text-center">
+        <h2 class="font-display font-bold text-2xl text-cyan-300 mb-5">ПАУЗА</h2>
+        <div class="flex flex-col gap-3">
+          <button id="btnResume" class="btn-neon py-3 rounded-2xl font-bold bg-cyan-500 text-slate-950">Продолжить</button>
+          <button id="btnRestartFromPause" class="btn-neon py-3 rounded-2xl font-bold bg-pink-500/25 border border-pink-400/40 text-pink-200">Начать заново</button>
+          <button id="btnMenuFromPause" class="btn-neon py-3 rounded-2xl font-bold bg-white/10 text-slate-200">В меню</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- END SCREEN (Victory / Game Over) -->
+    <div id="endScreen" class="hidden absolute inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+      <div class="glass-panel rounded-3xl max-w-xl w-full max-h-[90vh] flex flex-col p-6 text-center border-cyan-400/40">
+        <div id="endTitle" class="font-display font-black text-3xl sm:text-4xl text-cyan-300 neon-text-cyan mb-1">ФИНИШ!</div>
+        <div id="endSubtitle" class="text-pink-300 text-sm mb-5">Отличный заезд по Lesson #13.2</div>
+
+        <div class="grid grid-cols-3 gap-2.5 mb-5">
+          <div class="rounded-2xl bg-black/40 border border-cyan-500/25 p-3">
+            <div class="text-[10px] uppercase text-cyan-300/80 font-bold">Очки</div>
+            <div id="endScore" class="font-display font-bold text-lg sm:text-2xl text-white">0</div>
+          </div>
+          <div class="rounded-2xl bg-black/40 border border-pink-500/25 p-3">
+            <div class="text-[10px] uppercase text-pink-300/80 font-bold">Точность</div>
+            <div id="endAccuracy" class="font-display font-bold text-lg sm:text-2xl text-emerald-300">100%</div>
+          </div>
+          <div class="rounded-2xl bg-black/40 border border-amber-500/25 p-3">
+            <div class="text-[10px] uppercase text-amber-300/80 font-bold">Лучшее комбо</div>
+            <div id="endBestStreak" class="font-display font-bold text-lg sm:text-2xl text-amber-300">0</div>
+          </div>
+        </div>
+
+        <!-- Missed phrases list -->
+        <div id="missedContainer" class="hidden text-left mb-5 flex-1 min-h-0 flex flex-col">
+          <div class="text-xs uppercase tracking-widest text-rose-300 font-bold mb-2">Ошибки для повторения:</div>
+          <div id="missedList" class="overflow-y-auto max-h-44 space-y-2 pr-1"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <button id="btnRetryMissed" class="hidden btn-neon flex-1 py-3 rounded-2xl font-display font-bold text-sm bg-gradient-to-r from-amber-500 to-orange-600 text-white">
+            🔁 Повторить ошибки
+          </button>
+          <button id="btnPlayAgain" class="btn-neon flex-1 py-3 rounded-2xl font-display font-bold text-sm bg-gradient-to-r from-cyan-500 to-blue-600 text-white">
+            Сыграть снова
+          </button>
+          <button id="btnBackToMenu" class="btn-neon py-3 px-5 rounded-2xl font-bold text-sm bg-white/10 text-slate-200">
+            Меню
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DICTIONARY MODAL (50 Phrases) -->
+    <div id="dictScreen" class="hidden absolute inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md">
+      <div class="glass-panel rounded-3xl max-w-3xl w-full h-[90vh] flex flex-col overflow-hidden border-cyan-400/40">
+        <div class="p-4 sm:p-5 border-b border-cyan-500/25 flex items-center justify-between gap-3">
+          <div>
+            <h2 class="font-display font-bold text-lg sm:text-2xl text-cyan-300">Словарь • Lesson #13.2</h2>
+            <p class="text-xs text-slate-300/80">50 предложений с озвучкой и статусом изучения</p>
+          </div>
+          <button id="btnCloseDict" class="btn-neon px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-sm font-bold">✕ Закрыть</button>
+        </div>
+
+        <div class="p-3 sm:p-4 border-b border-cyan-500/15 flex flex-col sm:flex-row gap-2">
+          <input id="dictSearch" type="text" placeholder="Поиск по английски или по-русски..." class="flex-1 px-4 py-2 rounded-xl bg-black/45 border border-cyan-500/30 text-white placeholder-slate-400 text-sm focus:outline-none focus:border-cyan-400" />
+          <div class="flex gap-1.5">
+            <button data-filter="all" class="dict-filter px-3 py-2 rounded-xl text-xs font-bold bg-cyan-500/30 text-cyan-200 border border-cyan-400/50">Все</button>
+            <button data-filter="mastered" class="dict-filter px-3 py-2 rounded-xl text-xs font-bold bg-white/5 text-slate-300 border border-white/10">Изучено</button>
+            <button data-filter="todo" class="dict-filter px-3 py-2 rounded-xl text-xs font-bold bg-white/5 text-slate-300 border border-white/10">Осталось</button>
+          </div>
+        </div>
+
+        <div id="dictList" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-2"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. LESSON #13.2 DATA (ALL 50 SENTENCES)
+    // =========================================================================
+    const PHRASES = [
+      { id: 1,  en: "I like this channel", ru: "Мне нравится этот канал", blank: "I ___ this channel", ans: "like", opts: ["like", "likes", "to like"] },
+      { id: 2,  en: "I don't want to study there", ru: "Я не хочу там учиться", blank: "I ___ want to study there", ans: "don't", opts: ["don't", "doesn't", "not"] },
+      { id: 3,  en: "We don't have any questions", ru: "У нас нет вопросов", blank: "We don't ___ any questions", ans: "have", opts: ["have", "has", "to have"] },
+      { id: 4,  en: "Her boyfriend supports her", ru: "Её парень поддерживает её", blank: "Her boyfriend ___ her", ans: "supports", opts: ["supports", "support", "supporting"] },
+      { id: 5,  en: "My friends don't believe her", ru: "Мои друзья ей не верят", blank: "My friends ___ believe her", ans: "don't", opts: ["don't", "doesn't", "aren't"] },
+      { id: 6,  en: "My partner has an interesting offer", ru: "У моего партнёра есть интересное предложение", blank: "My partner ___ an interesting offer", ans: "has", opts: ["has", "have", "is"] },
+      { id: 7,  en: "You don't try to learn English", ru: "Ты не пытаешься учить английский", blank: "You don't try ___ learn English", ans: "to", opts: ["to", "in", "for"] },
+      { id: 8,  en: "He doesn't have a car", ru: "У него нет машины", blank: "He doesn't ___ a car", ans: "have", opts: ["have", "has", "having"] },
+      { id: 9,  en: "I need to correct this mistake", ru: "Мне нужно исправить эту ошибку", blank: "I need ___ correct this mistake", ans: "to", opts: ["to", "for", "a"] },
+      { id: 10, en: "I need this information again", ru: "Мне снова нужна эта информация", blank: "I ___ this information again", ans: "need", opts: ["need", "needs", "to need"] },
+      { id: 11, en: "I need to learn English", ru: "Мне нужно учить английский", blank: "I need ___ learn English", ans: "to", opts: ["to", "for", "in"] },
+      { id: 12, en: "She goes to school", ru: "Она ходит в школу", blank: "She ___ to school", ans: "goes", opts: ["goes", "go", "going"] },
+      { id: 13, en: "I need to see her", ru: "Мне нужно её увидеть", blank: "I need to ___ her", ans: "see", opts: ["see", "sees", "saw"] },
+      { id: 14, en: "We support you", ru: "Мы поддерживаем тебя", blank: "We ___ you", ans: "support", opts: ["support", "supports", "to support"] },
+      { id: 15, en: "My sister doesn't want to study there", ru: "Моя сестра не хочет там учиться", blank: "My sister ___ want to study there", ans: "doesn't", opts: ["doesn't", "don't", "isn't"] },
+      { id: 16, en: "I want to know English better", ru: "Я хочу знать английский лучше", blank: "I want ___ know English better", ans: "to", opts: ["to", "for", "at"] },
+      { id: 17, en: "Those lessons don't seem useful. These lessons seem very useful", ru: "Те уроки не кажутся полезными. Эти уроки кажутся очень полезными", blank: "Those lessons ___ seem useful", ans: "don't", opts: ["don't", "doesn't", "aren't"] },
+      { id: 18, en: "I need to speak English without mistakes", ru: "Мне нужно говорить по-английски без ошибок", blank: "I need to speak English ___ mistakes", ans: "without", opts: ["without", "with", "no"] },
+      { id: 19, en: "I really want it", ru: "Я действительно этого хочу", blank: "I really ___ it", ans: "want", opts: ["want", "wants", "to want"] },
+      { id: 20, en: "We often have a rest there", ru: "Мы часто там отдыхаем", blank: "We often ___ a rest there", ans: "have", opts: ["have", "has", "do"] },
+      { id: 21, en: "I like this video", ru: "Мне нравится это видео", blank: "I ___ this video", ans: "like", opts: ["like", "likes", "am like"] },
+      { id: 22, en: "My friend needs your help", ru: "Моему другу нужна твоя помощь", blank: "My friend ___ your help", ans: "needs", opts: ["needs", "need", "to need"] },
+      { id: 23, en: "This lesson helps me", ru: "Этот урок помогает мне", blank: "This lesson ___ me", ans: "helps", opts: ["helps", "help", "helping"] },
+      { id: 24, en: "I'd like to do it", ru: "Я хотел бы это сделать", blank: "___ to do it", ans: "I'd like", opts: ["I'd like", "I like", "I want"] },
+      { id: 25, en: "Her English seems so good", ru: "Её английский кажется таким хорошим", blank: "Her English ___ so good", ans: "seems", opts: ["seems", "seem", "seeming"] },
+      { id: 26, en: "His girlfriend doesn't feel happy", ru: "Его девушка не чувствует себя счастливой", blank: "His girlfriend ___ feel happy", ans: "doesn't", opts: ["doesn't", "don't", "isn't"] },
+      { id: 27, en: "Their parents feel so happy", ru: "Их родители чувствуют себя такими счастливыми", blank: "Their parents ___ so happy", ans: "feel", opts: ["feel", "feels", "to feel"] },
+      { id: 28, en: "I'd like a cup of coffee", ru: "Я хотел бы чашку кофе", blank: "___ a cup of coffee", ans: "I'd like", opts: ["I'd like", "I likes", "I want to"] },
+      { id: 29, en: "My boss doesn't see her", ru: "Мой босс её не видит", blank: "My boss ___ see her", ans: "doesn't", opts: ["doesn't", "don't", "not"] },
+      { id: 30, en: "I want to buy a new flat / apartment", ru: "Я хочу купить новую квартиру", blank: "I want ___ buy a new flat", ans: "to", opts: ["to", "for", "a"] },
+      { id: 31, en: "He doesn't know it", ru: "Он этого не знает", blank: "He ___ know it", ans: "doesn't", opts: ["doesn't", "don't", "isn't"] },
+      { id: 32, en: "I'd like a cup of tea", ru: "Я хотел бы чашку чая", blank: "___ a cup of tea", ans: "I'd like", opts: ["I'd like", "I like to", "I'm like"] },
+      { id: 33, en: "I need to speak English fluently", ru: "Мне нужно говорить по-английски бегло", blank: "I need to speak English ___", ans: "fluently", opts: ["fluently", "fluent", "quick"] },
+      { id: 34, en: "I want to have a good car", ru: "Я хочу иметь хорошую машину", blank: "I want to ___ a good car", ans: "have", opts: ["have", "has", "having"] },
+      { id: 35, en: "I'd like to become a businessman", ru: "Я хотел бы стать бизнесменом", blank: "I'd like ___ become a businessman", ans: "to", opts: ["to", "for", "in"] },
+      { id: 36, en: "I want to speak English fluently and correctly", ru: "Я хочу говорить по-английски бегло и правильно", blank: "I want to speak English fluently and ___", ans: "correctly", opts: ["correctly", "correct", "good"] },
+      { id: 37, en: "I want to have a good job", ru: "Я хочу иметь хорошую работу", blank: "I want to have ___ good job", ans: "a", opts: ["a", "an", "to"] },
+      { id: 38, en: "This offer seems so strange", ru: "Это предложение кажется таким странным", blank: "This offer ___ so strange", ans: "seems", opts: ["seems", "seem", "is seem"] },
+      { id: 39, en: "She doesn't want to discuss it", ru: "Она не хочет это обсуждать", blank: "She ___ want to discuss it", ans: "doesn't", opts: ["doesn't", "don't", "doesn't to"] },
+      { id: 40, en: "She needs it", ru: "Ей это нужно", blank: "She ___ it", ans: "needs", opts: ["needs", "need", "is need"] },
+      { id: 41, en: "I really need your lessons", ru: "Мне действительно нужны твои уроки", blank: "I really ___ your lessons", ans: "need", opts: ["need", "needs", "to need"] },
+      { id: 42, en: "I need to call them", ru: "Мне нужно им позвонить", blank: "I need ___ call them", ans: "to", opts: ["to", "for", "at"] },
+      { id: 43, en: "My friend likes this hotel", ru: "Моему другу нравится этот отель", blank: "My friend ___ this hotel", ans: "likes", opts: ["likes", "like", "liking"] },
+      { id: 44, en: "My girlfriend and I often go to the park", ru: "Мы с девушкой часто ходим в парк", note: "В оригинале пропущен предлог to — правильно: go to the park", blank: "My girlfriend and I often go ___ the park", ans: "to", opts: ["to", "in", "at"] },
+      { id: 45, en: "My friend doesn't think so", ru: "Мой друг так не думает", blank: "My friend ___ think so", ans: "doesn't", opts: ["doesn't", "don't", "isn't"] },
+      { id: 46, en: "She doesn't feel happy", ru: "Она не чувствует себя счастливой", blank: "She ___ feel happy", ans: "doesn't", opts: ["doesn't", "don't", "not"] },
+      { id: 47, en: "I don't agree with you", ru: "Я с тобой не согласен", blank: "I don't ___ with you", ans: "agree", opts: ["agree", "agrees", "am agree"] },
+      { id: 48, en: "He has an idea", ru: "У него есть идея", blank: "He ___ an idea", ans: "has", opts: ["has", "have", "is"] },
+      { id: 49, en: "His boss doesn't speak English fluently", ru: "Его босс не говорит по-английски бегло", blank: "His boss ___ speak English fluently", ans: "doesn't", opts: ["doesn't", "don't", "isn't"] },
+      { id: 50, en: "I need your advice", ru: "Мне нужен твой совет", blank: "I ___ your advice", ans: "need", opts: ["need", "needs", "to need"] }
+    ];
+
+    // Persistent mastery tracking
+    const STORAGE_KEY = "neon_highway_13_2_mastered";
+    let masteredIds = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      masteredIds = new Set(saved);
+    } catch (e) {}
+
+    function markMastered(id) {
+      masteredIds.add(id);
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...masteredIds]));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. AUDIO & SPEECH SYNTHESIS
+    // =========================================================================
+    let soundEnabled = true;
+    let voiceEnabled = true;
+    let audioCtx = null;
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freq, duration, type = "sine", vol = 0.08, slideTo = null) {
+      if (!soundEnabled) return;
+      ensureAudioCtx();
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      if (slideTo !== null) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+      }
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function sfxLane() {
+      playTone(260, 0.08, "triangle", 0.06, 420);
+    }
+    function sfxCorrect(combo) {
+      const base = Math.min(523 + combo * 30, 880);
+      playTone(base, 0.12, "triangle", 0.1, base * 1.25);
+      setTimeout(() => playTone(base * 1.25, 0.18, "sine", 0.09, base * 1.5), 70);
+    }
+    function sfxWrong() {
+      playTone(180, 0.25, "sawtooth", 0.09, 95);
+      setTimeout(() => playTone(130, 0.3, "square", 0.07, 70), 90);
+    }
+
+    function speakEn(text) {
+      if (!voiceEnabled || !("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "en-US";
+        u.rate = 0.95;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. DISTRACTOR GENERATOR (for РУ → EN mode)
+    // =========================================================================
+    function makeTranslateDistractors(phrase) {
+      const en = phrase.en;
+      const d = new Set();
+
+      // Targeted grammar traps
+      if (en.includes("doesn't")) {
+        d.add(en.replace("doesn't", "don't"));
+      } else if (en.includes("don't")) {
+        d.add(en.replace("don't", "doesn't"));
+      }
+      if (en.includes(" have ")) d.add(en.replace(" have ", " has "));
+      if (en.includes(" has ")) d.add(en.replace(" has ", " have "));
+      if (en.includes("I'd like")) d.add(en.replace("I'd like", "I like"));
+      if (en.includes("I need to ")) d.add(en.replace("I need to ", "I need "));
+      if (en.includes("I want to ")) d.add(en.replace("I want to ", "I want "));
+      if (en.includes(" go to the park")) d.add(en.replace(" go to the park", " go the park"));
+      if (en.includes(" goes ")) d.add(en.replace(" goes ", " go "));
+      if (en.includes(" seems ")) d.add(en.replace(" seems ", " seem "));
+      if (en.includes(" needs ")) d.add(en.replace(" needs ", " need "));
+      if (en.includes(" likes ")) d.add(en.replace(" likes ", " like "));
+      if (en.includes(" helps ")) d.add(en.replace(" helps ", " help "));
+      if (en.includes(" supports ")) d.add(en.replace(" supports ", " support "));
+
+      // Add a couple of word-swaps or another phrase as fallback
+      const pool = [...PHRASES].filter(p => p.id !== phrase.id);
+      while (d.size < 2) {
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        if (pick.en !== en) d.add(pick.en);
+      }
+
+      const arr = [...d].filter(x => x !== en).slice(0, 2);
+      return arr;
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    // =========================================================================
+    // 4. GAME STATE & CANVAS SETUP
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let width = 1280, height = 720;
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    const SPEED_PRESETS = { chill: 0.14, normal: 0.19, turbo: 0.27 };
+    let selectedSpeed = "normal";
+
+    let gameState = "menu"; // menu | playing | paused | wrong | ended
+    let mode = "translate"; // translate | grammar
+    let queue = [];
+    let qIndex = 0;
+    let currentQ = null;
+    let missedPhrases = [];
+
+    let score = 0;
+    let combo = 0;
+    let bestStreak = 0;
+    let correctCount = 0;
+    let totalAnswered = 0;
+    let lives = 3;
+
+    // Car & Highway animation state
+    let targetLane = 1; // 0 left, 1 center, 2 right
+    let carLanePos = 1.0; // smoothly interpolated
+    let gateZ = 0.0; // 0 = horizon, 1 = player car
+    let roadOffset = 0;
+    let boosting = false;
+    let particles = [];
+    let wrongTimerId = null;
+    let lastTime = 0;
+
+    // Perspective projection helper
+    function getRoadGeometry() {
+      const horizonY = height * 0.31;
+      const bottomY = height * 1.02;
+      const topHalfW = Math.min(width * 0.08, 70);
+      const bottomHalfW = Math.min(width * 0.48, 520);
+      const centerX = width * 0.5;
+      return { horizonY, bottomY, topHalfW, bottomHalfW, centerX };
+    }
+
+    function projectZ(z) {
+      // Non-linear ease for convincing perspective
+      const p = Math.pow(z, 2.15);
+      const { horizonY, bottomY, topHalfW, bottomHalfW, centerX } = getRoadGeometry();
+      const y = horizonY + (bottomY - horizonY) * p;
+      const halfW = topHalfW + (bottomHalfW - topHalfW) * p;
+      return { y, halfW, scale: halfW / bottomHalfW, centerX, p };
+    }
+
+    // =========================================================================
+    // 5. UI ELEMENTS
+    // =========================================================================
+    const hud = document.getElementById("hud");
+    const touchControls = document.getElementById("touchControls");
+    const startScreen = document.getElementById("startScreen");
+    const endScreen = document.getElementById("endScreen");
+    const pauseModal = document.getElementById("pauseModal");
+    const wrongModal = document.getElementById("wrongModal");
+    const dictScreen = document.getElementById("dictScreen");
+    const flashOverlay = document.getElementById("flashOverlay");
+    const toast = document.getElementById("toast");
+    const toastInner = document.getElementById("toastInner");
+
+    function updateHUD() {
+      document.getElementById("hudScore").textContent = score;
+      document.getElementById("hudCombo").textContent = "x" + Math.max(1, combo);
+      document.getElementById("hudProgress").textContent = `${Math.min(qIndex + 1, queue.length)} / ${queue.length}`;
+      const hearts = "❤️".repeat(Math.max(0, lives)) + "🖤".repeat(Math.max(0, 3 - lives));
+      document.getElementById("hudLives").textContent = hearts;
+    }
+
+    function showFlash(color) {
+      flashOverlay.style.background = color;
+      flashOverlay.style.opacity = "0.42";
+      setTimeout(() => { flashOverlay.style.opacity = "0"; }, 220);
+    }
+
+    function showToast(text, good = true) {
+      toastInner.textContent = text;
+      toastInner.className = `font-display font-extrabold text-base sm:text-xl px-5 py-1.5 rounded-full text-white ${
+        good
+          ? "bg-emerald-500/90 shadow-[0_0_25px_rgba(16,185,129,0.7)]"
+          : "bg-rose-500/90 shadow-[0_0_25px_rgba(244,63,94,0.7)]"
+      }`;
+      toast.style.opacity = "1";
+      toast.style.transform = "translate(-50%, 0) scale(1)";
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transform = "translate(-50%, -10px) scale(0.9)";
+      }, 900);
+    }
+
+    function spawnSparks(x, y, color, count = 22) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 80 + Math.random() * 240;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 60,
+          life: 0.45 + Math.random() * 0.35,
+          maxLife: 0.8,
+          size: 2.5 + Math.random() * 3.5,
+          color
+        });
+      }
+    }
+
+    // =========================================================================
+    // 6. QUESTION FLOW
+    // =========================================================================
+    function startGame(selectedMode, customQueue = null) {
+      ensureAudioCtx();
+      mode = selectedMode;
+      queue = customQueue ? shuffle(customQueue) : shuffle(PHRASES);
+      qIndex = 0;
+      missedPhrases = [];
+      score = 0;
+      combo = 0;
+      bestStreak = 0;
+      correctCount = 0;
+      totalAnswered = 0;
+      lives = 3;
+      targetLane = 1;
+      carLanePos = 1;
+      particles = [];
+      gameState = "playing";
+
+      startScreen.classList.add("hidden");
+      endScreen.classList.add("hidden");
+      pauseModal.classList.add("hidden");
+      wrongModal.classList.add("hidden");
+      hud.classList.remove("hidden");
+      touchControls.classList.remove("hidden");
+
+      loadQuestion();
+      updateHUD();
+    }
+
+    function loadQuestion() {
+      if (qIndex >= queue.length) {
+        endGame(true);
+        return;
+      }
+      const phrase = queue[qIndex];
+      let options, promptText, label;
+
+      if (mode === "translate") {
+        label = "РУ → EN (Выбери перевод)";
+        promptText = phrase.ru;
+        const distractors = makeTranslateDistractors(phrase);
+        options = shuffle([
+          { text: phrase.en, correct: true },
+          { text: distractors[0], correct: false },
+          { text: distractors[1], correct: false }
+        ]);
+      } else {
+        label = "Грамматика (Заполни пропуск)";
+        promptText = phrase.blank;
+        options = shuffle(phrase.opts.map(o => ({ text: o, correct: o === phrase.ans })));
+      }
+
+      currentQ = { phrase, options, promptText, label };
+      document.getElementById("hudModeLabel").textContent = label;
+      document.getElementById("hudQuestion").textContent = promptText;
+      gateZ = 0.02;
+      boosting = false;
+      updateHUD();
+    }
+
+    function evaluateGate() {
+      const chosenLane = targetLane;
+      const chosen = currentQ.options[chosenLane];
+      const proj = projectZ(0.86);
+      const laneW = (proj.halfW * 2) / 3;
+      const carX = proj.centerX + (chosenLane - 1) * laneW;
+
+      totalAnswered++;
+      if (chosen.correct) {
+        correctCount++;
+        combo++;
+        if (combo > bestStreak) bestStreak = combo;
+        const pts = 100 * Math.max(1, combo);
+        score += pts;
+        markMastered(currentQ.phrase.id);
+        sfxCorrect(combo);
+        showFlash("rgba(16, 185, 129, 0.7)");
+        showToast(`ВЕРНО! +${pts}`, true);
+        spawnSparks(carX, proj.y, "#34d399", 26);
+        speakEn(currentQ.phrase.en);
+        qIndex++;
+        loadQuestion();
+      } else {
+        combo = 0;
+        lives--;
+        if (!missedPhrases.some(m => m.id === currentQ.phrase.id)) {
+          missedPhrases.push(currentQ.phrase);
+        }
+        sfxWrong();
+        showFlash("rgba(244, 63, 94, 0.75)");
+        spawnSparks(carX, proj.y, "#fb7185", 24);
+        document.getElementById("app").classList.add("shake-screen");
+        setTimeout(() => document.getElementById("app").classList.remove("shake-screen"), 380);
+        updateHUD();
+        showWrongModal(currentQ.phrase);
+      }
+    }
+
+    function showWrongModal(phrase) {
+      gameState = "wrong";
+      document.getElementById("wrongRussian").textContent = phrase.ru;
+      document.getElementById("wrongCorrectEn").textContent = phrase.en;
+      wrongModal.classList.remove("hidden");
+      speakEn(phrase.en);
+
+      let sec = 4;
+      document.getElementById("wrongTimer").textContent = sec;
+      clearInterval(wrongTimerId);
+      wrongTimerId = setInterval(() => {
+        sec--;
+        if (sec <= 0) {
+          closeWrongModal();
+        } else {
+          document.getElementById("wrongTimer").textContent = sec;
+        }
+      }, 1000);
+    }
+
+    function closeWrongModal() {
+      clearInterval(wrongTimerId);
+      wrongModal.classList.add("hidden");
+      if (lives <= 0) {
+        endGame(false);
+        return;
+      }
+      qIndex++;
+      gameState = "playing";
+      loadQuestion();
+    }
+
+    function endGame(victory) {
+      gameState = "ended";
+      hud.classList.add("hidden");
+      touchControls.classList.add("hidden");
+      endScreen.classList.remove("hidden");
+
+      document.getElementById("endTitle").textContent = victory ? "ФИНИШ! ПОБЕДА" : "ИГРА ОКОНЧЕНА";
+      document.getElementById("endSubtitle").textContent = victory
+        ? "Ты прошёл трассу Lesson #13.2!"
+        : "Ничего страшного — повтори ошибки и попробуй снова!";
+      document.getElementById("endScore").textContent = score;
+      const acc = totalAnswered > 0 ? Math.round((correctCount / totalAnswered) * 100) : 0;
+      document.getElementById("endAccuracy").textContent = acc + "%";
+      document.getElementById("endBestStreak").textContent = bestStreak;
+
+      const missedContainer = document.getElementById("missedContainer");
+      const missedList = document.getElementById("missedList");
+      const btnRetry = document.getElementById("btnRetryMissed");
+      missedList.innerHTML = "";
+
+      if (missedPhrases.length > 0) {
+        missedContainer.classList.remove("hidden");
+        btnRetry.classList.remove("hidden");
+        missedPhrases.forEach(p => {
+          const item = document.createElement("div");
+          item.className = "rounded-xl bg-black/40 border border-rose-500/30 p-2.5 flex items-center justify-between gap-2";
+          item.innerHTML = `
+            <div>
+              <div class="text-white font-bold text-sm">${p.en}</div>
+              <div class="text-slate-300/80 text-xs">${p.ru}</div>
+            </div>
+            <button class="px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-200 text-xs font-bold shrink-0">🔊</button>
+          `;
+          item.querySelector("button").addEventListener("click", () => speakEn(p.en));
+          missedList.appendChild(item);
+        });
+      } else {
+        missedContainer.classList.add("hidden");
+        btnRetry.classList.add("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 7. RENDERING (SYNTHWAVE 2D PERSPECTIVE HIGHWAY)
+    // =========================================================================
+    function drawSkyAndMountains() {
+      const { horizonY } = getRoadGeometry();
+      // Sky gradient
+      const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+      sky.addColorStop(0, "#050112");
+      sky.addColorStop(0.55, "#190734");
+      sky.addColorStop(1, "#4c1052");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, width, horizonY + 4);
+
+      // Stars
+      ctx.fillStyle = "rgba(255,255,255,0.65)";
+      for (let i = 0; i < 36; i++) {
+        const sx = ((i * 197.3) % width);
+        const sy = ((i * 73.1) % (horizonY * 0.78));
+        const r = (i % 3 === 0) ? 1.8 : 1.0;
+        ctx.fillRect(sx, sy, r, r);
+      }
+
+      // Retro Sun
+      const sunR = Math.min(width, height) * 0.13;
+      const sunX = width * 0.5;
+      const sunY = horizonY - sunR * 0.15;
+      const sunGrad = ctx.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
+      sunGrad.addColorStop(0, "#fde047");
+      sunGrad.addColorStop(0.5, "#f97316");
+      sunGrad.addColorStop(1, "#ec4899");
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+      ctx.fillStyle = sunGrad;
+      ctx.fill();
+      // Horizontal sun stripes
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.fillStyle = "#000";
+      for (let i = 0; i < 5; i++) {
+        const sy = sunY + sunR * (0.1 + i * 0.16);
+        const sh = 2 + i * 2.2;
+        ctx.fillRect(sunX - sunR, sy, sunR * 2, sh);
+      }
+      ctx.restore();
+
+      // Silhouette mountains
+      ctx.fillStyle = "#120426";
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+      const peaks = [0, 0.12, 0.24, 0.36, 0.45, 0.55, 0.68, 0.79, 0.9, 1];
+      const heights = [0.06, 0.15, 0.08, 0.12, 0.04, 0.05, 0.14, 0.09, 0.16, 0.07];
+      peaks.forEach((px, i) => {
+        ctx.lineTo(px * width, horizonY - heights[i] * height * 0.65);
+      });
+      ctx.lineTo(width, horizonY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ground
+      const ground = ctx.createLinearGradient(0, horizonY, 0, height);
+      ground.addColorStop(0, "#1d0736");
+      ground.addColorStop(1, "#070212");
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, horizonY, width, height - horizonY);
+
+      // Glowing horizon line
+      ctx.strokeStyle = "#ec4899";
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = "#ec4899";
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.moveTo(0, horizonY);
+      ctx.lineTo(width, horizonY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    function drawSynthGridAndRoad() {
+      const { horizonY, bottomY, topHalfW, bottomHalfW, centerX } = getRoadGeometry();
+
+      // Side grid lines
+      ctx.strokeStyle = "rgba(236, 72, 153, 0.22)";
+      ctx.lineWidth = 1.2;
+      for (let i = 1; i <= 10; i++) {
+        const z = ((i / 10) + roadOffset) % 1;
+        const proj = projectZ(z);
+        ctx.beginPath();
+        ctx.moveTo(0, proj.y);
+        ctx.lineTo(width, proj.y);
+        ctx.stroke();
+      }
+
+      // Road asphalt trapezoid
+      const roadGrad = ctx.createLinearGradient(0, horizonY, 0, bottomY);
+      roadGrad.addColorStop(0, "#16102c");
+      roadGrad.addColorStop(1, "#0b071a");
+      ctx.fillStyle = roadGrad;
+      ctx.beginPath();
+      ctx.moveTo(centerX - topHalfW, horizonY);
+      ctx.lineTo(centerX + topHalfW, horizonY);
+      ctx.lineTo(centerX + bottomHalfW, bottomY);
+      ctx.lineTo(centerX - bottomHalfW, bottomY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Glowing cyan road edges
+      ctx.strokeStyle = "#22d3ee";
+      ctx.lineWidth = 4;
+      ctx.shadowColor = "#22d3ee";
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.moveTo(centerX - topHalfW, horizonY);
+      ctx.lineTo(centerX - bottomHalfW, bottomY);
+      ctx.moveTo(centerX + topHalfW, horizonY);
+      ctx.lineTo(centerX + bottomHalfW, bottomY);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Dashed lane dividers (2 dividers for 3 lanes)
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+      ctx.lineWidth = 3;
+      const segs = 9;
+      for (let i = 0; i < segs; i++) {
+        const z0 = ((i / segs) + roadOffset) % 1;
+        const z1 = Math.min(1, z0 + 0.055);
+        if (z1 <= z0) continue;
+        const p0 = projectZ(z0);
+        const p1 = projectZ(z1);
+        ctx.lineWidth = Math.max(1.2, 4 * p1.scale);
+        [-1/3, 1/3].forEach(frac => {
+          ctx.beginPath();
+          ctx.moveTo(p0.centerX + p0.halfW * frac, p0.y);
+          ctx.lineTo(p1.centerX + p1.halfW * frac, p1.y);
+          ctx.stroke();
+        });
+      }
+
+      // Roadside neon poles / streetlights
+      for (let i = 0; i < 6; i++) {
+        const z = ((i / 6) + roadOffset) % 1;
+        const proj = projectZ(z);
+        const poleH = 85 * proj.scale;
+        const offsetX = proj.halfW * 1.15;
+        [-1, 1].forEach(side => {
+          const px = proj.centerX + side * offsetX;
+          ctx.strokeStyle = "#2b1647";
+          ctx.lineWidth = Math.max(1.5, 4 * proj.scale);
+          ctx.beginPath();
+          ctx.moveTo(px, proj.y);
+          ctx.lineTo(px, proj.y - poleH);
+          ctx.stroke();
+          // Lamp glow
+          ctx.fillStyle = side === -1 ? "#ec4899" : "#22d3ee";
+          ctx.beginPath();
+          ctx.arc(px, proj.y - poleH, Math.max(1.8, 5 * proj.scale), 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+    }
+
+    function wrapTextLines(text, maxWidth, font) {
+      ctx.font = font;
+      const words = text.split(" ");
+      const lines = [];
+      let line = "";
+      for (let w of words) {
+        const test = line ? line + " " + w : w;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          lines.push(line);
+          line = w;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function drawGates() {
+      if (!currentQ || gameState === "menu") return;
+      const proj = projectZ(gateZ);
+      const totalW = proj.halfW * 2;
+      const laneW = totalW / 3;
+      const gateH = Math.max(24, 96 * proj.scale);
+      const gap = Math.max(2, 6 * proj.scale);
+
+      const colors = ["#22d3ee", "#a855f7", "#ec4899"];
+
+      for (let lane = 0; lane < 3; lane++) {
+        const opt = currentQ.options[lane];
+        const gx = proj.centerX - proj.halfW + lane * laneW + gap / 2;
+        const gw = laneW - gap;
+        const gy = proj.y - gateH;
+        const isSelected = lane === targetLane;
+
+        ctx.save();
+        // Gate panel background
+        ctx.fillStyle = isSelected ? "rgba(34, 211, 238, 0.25)" : "rgba(15, 10, 35, 0.85)";
+        ctx.strokeStyle = isSelected ? "#67e8f9" : colors[lane];
+        ctx.lineWidth = isSelected ? Math.max(2, 4 * proj.scale) : Math.max(1, 2.5 * proj.scale);
+        ctx.shadowColor = isSelected ? "#22d3ee" : colors[lane];
+        ctx.shadowBlur = isSelected ? 18 : 8;
+
+        const r = Math.min(12, 10 * proj.scale);
+        ctx.beginPath();
+        ctx.roundRect(gx, gy, gw, gateH, r);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        // Text inside gate (only legible after z > 0.14)
+        if (gateZ > 0.14) {
+          const isShort = opt.text.length <= 14;
+          const basePx = isShort ? 22 : (opt.text.length > 36 ? 13 : 16);
+          const fontSize = Math.max(8, Math.round(basePx * Math.max(0.45, proj.scale)));
+          const font = `800 ${fontSize}px Inter, sans-serif`;
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          const lines = wrapTextLines(opt.text, gw - 10 * proj.scale, font);
+          const lineH = fontSize * 1.18;
+          const startY = gy + gateH / 2 - ((lines.length - 1) * lineH) / 2;
+          lines.forEach((ln, idx) => {
+            ctx.fillText(ln, gx + gw / 2, startY + idx * lineH);
+          });
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawCar() {
+      const proj = projectZ(0.87);
+      const laneW = (proj.halfW * 2) / 3;
+      const carX = proj.centerX + (carLanePos - 1) * laneW;
+      const carY = proj.y;
+      const cw = Math.min(width * 0.22, 110 * proj.scale);
+      const ch = cw * 0.56;
+      const tilt = (targetLane - carLanePos) * 0.18;
+
+      ctx.save();
+      ctx.translate(carX, carY);
+      ctx.rotate(tilt);
+
+      // Ground shadow
+      ctx.fillStyle = "rgba(0,0,0,0.55)";
+      ctx.beginPath();
+      ctx.ellipse(0, ch * 0.26, cw * 0.54, ch * 0.22, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tires
+      ctx.fillStyle = "#09090b";
+      ctx.fillRect(-cw * 0.46, ch * 0.05, cw * 0.17, ch * 0.22);
+      ctx.fillRect(cw * 0.29, ch * 0.05, cw * 0.17, ch * 0.22);
+
+      // Sleek silver sedan rear body
+      const bodyGrad = ctx.createLinearGradient(0, -ch * 0.45, 0, ch * 0.2);
+      bodyGrad.addColorStop(0, "#e2e8f0");
+      bodyGrad.addColorStop(0.5, "#94a3b8");
+      bodyGrad.addColorStop(1, "#475569");
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.roundRect(-cw * 0.48, -ch * 0.2, cw * 0.96, ch * 0.42, 10);
+      ctx.fill();
+
+      // Cabin / Rear windshield
+      ctx.fillStyle = "#1e293b";
+      ctx.beginPath();
+      ctx.moveTo(-cw * 0.36, -ch * 0.2);
+      ctx.lineTo(-cw * 0.24, -ch * 0.52);
+      ctx.lineTo(cw * 0.24, -ch * 0.52);
+      ctx.lineTo(cw * 0.36, -ch * 0.2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cyan trim on rear window
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Neon Taillights
+      ctx.fillStyle = "#fb7185";
+      ctx.shadowColor = "#f43f5e";
+      ctx.shadowBlur = 14;
+      ctx.fillRect(-cw * 0.42, -ch * 0.1, cw * 0.22, ch * 0.11);
+      ctx.fillRect(cw * 0.2, -ch * 0.1, cw * 0.22, ch * 0.11);
+      ctx.shadowBlur = 0;
+
+      // Boost flames
+      if (boosting || combo >= 3) {
+        const flameH = boosting ? ch * 0.45 : ch * 0.25;
+        ctx.fillStyle = boosting ? "#fde047" : "#38bdf8";
+        ctx.beginPath();
+        ctx.moveTo(-cw * 0.2, ch * 0.2);
+        ctx.lineTo(-cw * 0.15, ch * 0.2 + flameH * (0.7 + Math.random() * 0.5));
+        ctx.lineTo(-cw * 0.1, ch * 0.2);
+        ctx.moveTo(cw * 0.1, ch * 0.2);
+        ctx.lineTo(cw * 0.15, ch * 0.2 + flameH * (0.7 + Math.random() * 0.5));
+        ctx.lineTo(cw * 0.2, ch * 0.2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawParticles(dt) {
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life -= dt;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 320 * dt;
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function loop(ts) {
+      const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+      lastTime = ts;
+
+      // Animate road even on menu for vibrant background
+      const baseSpeed = SPEED_PRESETS[selectedSpeed];
+      if (gameState === "playing") {
+        const streakBonus = Math.min(combo * 0.012, 0.09);
+        const speed = (baseSpeed + streakBonus) * (boosting ? 2.6 : 1.0);
+        roadOffset = (roadOffset + speed * 2.1 * dt) % 1;
+        gateZ += speed * dt;
+        carLanePos += (targetLane - carLanePos) * Math.min(1, dt * 14);
+        if (gateZ >= 0.87) {
+          evaluateGate();
+        }
+      } else if (gameState === "menu") {
+        roadOffset = (roadOffset + 0.22 * dt) % 1;
+        carLanePos = 1 + Math.sin(ts * 0.0008) * 0.12;
+      }
+
+      drawSkyAndMountains();
+      drawSynthGridAndRoad();
+      drawGates();
+      drawCar();
+      drawParticles(dt);
+
+      requestAnimationFrame(loop);
+    }
+
+    // =========================================================================
+    // 8. CONTROLS & EVENTS
+    // =========================================================================
+    function moveLane(dir) {
+      if (gameState !== "playing") return;
+      const next = Math.max(0, Math.min(2, targetLane + dir));
+      if (next !== targetLane) {
+        targetLane = next;
+        sfxLane();
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") {
+        moveLane(-1);
+      } else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D" || e.key === "в" || e.key === "В") {
+        moveLane(1);
+      } else if (e.key === " " || e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+        if (gameState === "playing") {
+          e.preventDefault();
+          boosting = true;
+        }
+      } else if (e.key === "Escape" && (gameState === "playing" || gameState === "paused")) {
+        togglePause();
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      if (e.key === " " || e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+        boosting = false;
+      }
+    });
+
+    // Click / tap directly on lane on canvas
+    canvas.addEventListener("pointerdown", (e) => {
+      if (gameState !== "playing") return;
+      const rect = canvas.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const third = rect.width / 3;
+      const clickedLane = x < third ? 0 : (x < third * 2 ? 1 : 2);
+      if (clickedLane !== targetLane) {
+        targetLane = clickedLane;
+        sfxLane();
+      }
+    });
+
+    document.getElementById("btnLeft").addEventListener("click", () => moveLane(-1));
+    document.getElementById("btnRight").addEventListener("click", () => moveLane(1));
+    const btnBoost = document.getElementById("btnBoost");
+    btnBoost.addEventListener("pointerdown", () => { boosting = true; });
+    btnBoost.addEventListener("pointerup", () => { boosting = false; });
+    btnBoost.addEventListener("pointerleave", () => { boosting = false; });
+
+    function togglePause() {
+      if (gameState === "playing") {
+        gameState = "paused";
+        pauseModal.classList.remove("hidden");
+      } else if (gameState === "paused") {
+        gameState = "playing";
+        pauseModal.classList.add("hidden");
+      }
+    }
+
+    document.getElementById("btnPause").addEventListener("click", togglePause);
+    document.getElementById("btnResume").addEventListener("click", togglePause);
+    document.getElementById("btnRestartFromPause").addEventListener("click", () => startGame(mode));
+    document.getElementById("btnMenuFromPause").addEventListener("click", () => {
+      gameState = "menu";
+      hud.classList.add("hidden");
+      touchControls.classList.add("hidden");
+      pauseModal.classList.add("hidden");
+      startScreen.classList.remove("hidden");
+    });
+
+    document.getElementById("btnToggleSound").addEventListener("click", (e) => {
+      soundEnabled = !soundEnabled;
+      e.currentTarget.textContent = soundEnabled ? "🔊" : "🔇";
+    });
+    document.getElementById("btnToggleVoice").addEventListener("click", (e) => {
+      voiceEnabled = !voiceEnabled;
+      e.currentTarget.textContent = voiceEnabled ? "🗣️" : "🤐";
+    });
+
+    document.getElementById("btnStartTranslate").addEventListener("click", () => startGame("translate"));
+    document.getElementById("btnStartGrammar").addEventListener("click", () => startGame("grammar"));
+    document.getElementById("btnPlayAgain").addEventListener("click", () => startGame(mode));
+    document.getElementById("btnRetryMissed").addEventListener("click", () => startGame(mode, missedPhrases));
+    document.getElementById("btnBackToMenu").addEventListener("click", () => {
+      gameState = "menu";
+      endScreen.classList.add("hidden");
+      startScreen.classList.remove("hidden");
+    });
+    document.getElementById("btnWrongContinue").addEventListener("click", closeWrongModal);
+    document.getElementById("btnWrongListen").addEventListener("click", () => {
+      if (currentQ) speakEn(currentQ.phrase.en);
+    });
+
+    // Speed buttons
+    document.querySelectorAll(".speed-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectedSpeed = btn.dataset.speed;
+        document.querySelectorAll(".speed-btn").forEach(b => {
+          b.className = "speed-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition text-slate-300 hover:text-white";
+        });
+        btn.className = "speed-btn px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-cyan-500/30 text-cyan-200 border border-cyan-400/50";
+      });
+    });
+
+    // =========================================================================
+    // 9. DICTIONARY LOGIC
+    // =========================================================================
+    let dictFilter = "all";
+    function renderDict() {
+      const q = document.getElementById("dictSearch").value.trim().toLowerCase();
+      const list = document.getElementById("dictList");
+      list.innerHTML = "";
+      const filtered = PHRASES.filter(p => {
+        const isMastered = masteredIds.has(p.id);
+        if (dictFilter === "mastered" && !isMastered) return false;
+        if (dictFilter === "todo" && isMastered) return false;
+        if (!q) return true;
+        return p.en.toLowerCase().includes(q) || p.ru.toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="text-center text-slate-400 py-8 text-sm">Ничего не найдено</div>`;
+        return;
+      }
+
+      filtered.forEach(p => {
+        const isMastered = masteredIds.has(p.id);
+        const card = document.createElement("div");
+        card.className = "rounded-2xl bg-black/40 border border-cyan-500/20 p-3 flex items-center justify-between gap-3";
+        card.innerHTML = `
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[11px] font-display text-cyan-400/80">#${p.id}</span>
+              <span class="text-white font-bold text-sm sm:text-base">${p.en}</span>
+              ${isMastered ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-bold">Изучено</span>' : ''}
+            </div>
+            <div class="text-slate-300/85 text-xs sm:text-sm mt-0.5">${p.ru}</div>
+            ${p.note ? `<div class="text-amber-300/90 text-[11px] mt-1">💡 ${p.note}</div>` : ''}
+          </div>
+          <button class="btn-neon shrink-0 px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/30 text-cyan-200 text-xs font-bold">
+            🔊 EN
+          </button>
+        `;
+        card.querySelector("button").addEventListener("click", () => speakEn(p.en));
+        list.appendChild(card);
+      });
+    }
+
+    document.getElementById("btnOpenDict").addEventListener("click", () => {
+      dictScreen.classList.remove("hidden");
+      renderDict();
+    });
+    document.getElementById("btnCloseDict").addEventListener("click", () => {
+      dictScreen.classList.add("hidden");
+    });
+    document.getElementById("dictSearch").addEventListener("input", renderDict);
+    document.querySelectorAll(".dict-filter").forEach(btn => {
+      btn.addEventListener("click", () => {
+        dictFilter = btn.dataset.filter;
+        document.querySelectorAll(".dict-filter").forEach(b => {
+          b.className = "dict-filter px-3 py-2 rounded-xl text-xs font-bold bg-white/5 text-slate-300 border border-white/10";
+        });
+        btn.className = "dict-filter px-3 py-2 rounded-xl text-xs font-bold bg-cyan-500/30 text-cyan-200 border border-cyan-400/50";
+        renderDict();
+      });
+    });
+
+    // Kick off animation loop on load
+    window.addEventListener("load", () => {
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>
